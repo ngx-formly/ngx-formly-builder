@@ -1,9 +1,9 @@
 import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BuilderEngineService } from '@ngx-formly/builder';
 import { EditorField } from '../model/types';
 import { BuilderFieldStateService } from './builder-field-state.service';
-import { CoreFormService } from './core-form.service';
 
 function field(id: string): EditorField {
   return {
@@ -23,7 +23,7 @@ describe('BuilderFieldStateService', () => {
     TestBed.configureTestingModule({
       providers: [
         BuilderFieldStateService,
-        { provide: CoreFormService, useValue: { activeFieldMap: fields.asReadonly() } },
+        { provide: BuilderEngineService, useValue: { activeFieldMap: fields.asReadonly() } },
       ],
     });
     service = TestBed.inject(BuilderFieldStateService);
@@ -77,7 +77,7 @@ describe('BuilderFieldStateService', () => {
     const otherEditor = Injector.create({
       providers: [
         BuilderFieldStateService,
-        { provide: CoreFormService, useValue: { activeFieldMap: fields.asReadonly() } },
+        { provide: BuilderEngineService, useValue: { activeFieldMap: fields.asReadonly() } },
       ],
     });
     service.setState(first, { selectedIndex: 1 });
