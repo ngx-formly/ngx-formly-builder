@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  inject,
   NgZone,
   OnChanges,
   signal,
@@ -33,19 +34,14 @@ import { FormlyFieldTemplates } from './formly.template';
 export class CoreFormlyForm extends FormlyForm implements OnChanges {
   readonly formError = signal('');
 
-  // This constructor replaces uses the local FormlyFieldTemplates
-  // (instead of the one in ngx-formly, which isn't exported)
-  constructor(
-    // eslint-disable-next-line @angular-eslint/prefer-inject
-    builder: FormlyFormBuilder,
-    // eslint-disable-next-line @angular-eslint/prefer-inject
-    config: FormlyConfig,
-    // eslint-disable-next-line @angular-eslint/prefer-inject
-    ngZone: NgZone,
-    // eslint-disable-next-line @angular-eslint/prefer-inject
-    fieldTemplates: FormlyFieldTemplates,
-  ) {
-    super(builder, config, ngZone, fieldTemplates);
+  // Passes the local FormlyFieldTemplates, because ngx-formly does not export its own.
+  constructor() {
+    super(
+      inject(FormlyFormBuilder),
+      inject(FormlyConfig),
+      inject(NgZone),
+      inject(FormlyFieldTemplates),
+    );
   }
 
   override ngOnChanges(changes: SimpleChanges): void {
