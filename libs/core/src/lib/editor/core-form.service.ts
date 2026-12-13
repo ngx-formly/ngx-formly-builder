@@ -1,15 +1,9 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BuilderEngineConfig, BuilderEngineService, CORE_FORM_STORE } from '@ngx-formly/builder';
+import { BuilderEngineConfig, BuilderEngineService } from '@ngx-formly/builder';
 import { CoreFieldService } from '../config/core-field.service';
 import { CoreLibraryService } from '../config/core-library.service';
-import {
-  CORE_EDITOR_CONFIG,
-  CORE_LIBRARY_CONFIGS,
-  CoreEditorConfig,
-  FieldCategoryOption,
-  LibraryConfig,
-} from '../config/types';
+import { CoreEditorConfig, FieldCategoryOption, LibraryConfig } from '../config/types';
 import { FieldInfo } from '../model/types';
 import { tailwindConfig } from '../panel/styling-panel/config/tailwind';
 import { applyStyleValues } from '../panel/styling-panel/style-values';
@@ -57,10 +51,7 @@ export class CoreFormService extends BuilderEngineService {
   );
 
   constructor() {
-    super(
-      coreEngineConfig(inject(CORE_EDITOR_CONFIG), inject(CORE_LIBRARY_CONFIGS)),
-      inject(CORE_FORM_STORE),
-    );
+    super();
     this.formSelected$.pipe(takeUntilDestroyed()).subscribe((form) => {
       this.libraryService.setActiveLibrary(form?.libraryId ?? null);
       if (form) this.panelService.setActiveLHSPanel('fields');

@@ -1,4 +1,4 @@
-import { Injectable, Injector, runInInjectionContext } from '@angular/core';
+import { inject, Injectable, Injector, runInInjectionContext } from '@angular/core';
 import { getTestBed, TestBed } from '@angular/core/testing';
 import { Observable, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,8 @@ import { CORE_FORM_STORE } from '../persistence/types';
 import { DefaultForm } from '../model/types';
 import { PropertyChangeType } from '../properties/types';
 import { CoreFieldService } from '../config/core-field.service';
-import { CoreFormService } from './core-form.service';
+import { BUILDER_ENGINE_CONFIG } from '@ngx-formly/builder';
+import { coreEngineConfig, CoreFormService } from './core-form.service';
 import { CoreLibraryService } from '../config/core-library.service';
 import { LocalFormStoreService } from '../persistence/local-form-store.service';
 import { PanelService } from './panel.service';
@@ -38,6 +39,11 @@ class FailingFormStoreService extends LocalFormStoreService {
     return throwError(() => new Error('save failed'));
   }
 }
+
+const engineConfigProvider = {
+  provide: BUILDER_ENGINE_CONFIG,
+  useFactory: () => coreEngineConfig(inject(CORE_EDITOR_CONFIG), inject(CORE_LIBRARY_CONFIGS)),
+};
 
 describe('CoreFormService', () => {
   describe('lifecycle and persistence', () => {
@@ -82,6 +88,7 @@ describe('CoreFormService', () => {
           },
           { provide: CORE_LIBRARY_CONFIGS, useValue: [mockConfig] },
           CoreLibraryService,
+          engineConfigProvider,
           { provide: CORE_FORM_STORE, useClass: formStore },
           { provide: CoreFieldService, useClass: CoreFieldService },
           PanelService,
@@ -564,6 +571,7 @@ describe('CoreFormService', () => {
           },
           { provide: CORE_LIBRARY_CONFIGS, useValue: [mockConfig, alternateConfig] },
           CoreLibraryService,
+          engineConfigProvider,
           { provide: CORE_FORM_STORE, useClass: LocalFormStoreService },
           { provide: CoreFieldService, useClass: CoreFieldService },
           PanelService,

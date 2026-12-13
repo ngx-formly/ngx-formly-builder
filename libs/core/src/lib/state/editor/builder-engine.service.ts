@@ -1,7 +1,6 @@
 import {
   computed,
   DestroyRef,
-  Inject,
   inject,
   Injectable,
   Signal,
@@ -219,12 +218,9 @@ export class BuilderEngineService {
     });
   }
 
-  constructor(
-    // eslint-disable-next-line @angular-eslint/prefer-inject -- The shell facade passes its existing configuration and store.
-    @Inject(BUILDER_ENGINE_CONFIG) config: BuilderEngineConfig,
-    // eslint-disable-next-line @angular-eslint/prefer-inject -- The shell facade passes its existing configuration and store.
-    @Inject(CORE_FORM_STORE) store: FormStoreService,
-  ) {
+  constructor() {
+    const config = inject(BUILDER_ENGINE_CONFIG);
+    const store = inject(CORE_FORM_STORE);
     this.editorConfig = config;
     this.formStoreService = store;
     this.validationStorageAvailable = !!(store.getValidations$ && store.saveValidations$);
