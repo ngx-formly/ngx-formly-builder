@@ -1,4 +1,5 @@
 import {
+  BUILDER_ENGINE_CONFIG,
   BuilderEngineService,
   BuilderFieldStateService as EngineFieldState,
 } from '@ngx-formly/builder';
@@ -11,7 +12,7 @@ import { PanelService } from './editor/panel.service';
 import { TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
-import { createLibrary } from './config/library';
+import { createLibrary, defaultTypeOption } from './config/library';
 import { CoreFieldService } from './config/core-field.service';
 import { CoreLibraryService } from './config/core-library.service';
 import { VANILLA_LIBRARY_ID } from './config/vanilla/vanilla.library';
@@ -19,7 +20,7 @@ import { CORE_EDITOR_CONFIG, CORE_LIBRARY_CONFIGS } from './config/types';
 import { BaseEditorForm, DefaultForm, WorkspaceHierarchy } from './model/types';
 import { LocalFormStoreService } from './persistence/local-form-store.service';
 import { CORE_FORM_STORE, FormStoreService } from './persistence/types';
-import { provideFormlyBuilder } from './provider';
+import { provideCore, provideCoreConfig, provideFormlyBuilder } from './provider';
 
 const library = createLibrary({
   id: 'test-library',
@@ -137,6 +138,56 @@ describe('provideFormlyBuilder', () => {
       expect(forms.convertToRawForm(forms.activeForm()!).fields[0].type).toBe('input');
     },
   );
+
+  it('provides the engine configuration derived from the shell configuration', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideFormlyBuilder({
+          libraries: [library],
+          editorType: 'customer-forms',
+          autoSave: true,
+          autoSaveDelay: 750,
+          showSettings: false,
+          editableSettings: true,
+          styleValues: { height: [{ value: '10' }] },
+        }),
+      ],
+    });
+    const config = TestBed.inject(BUILDER_ENGINE_CONFIG);
+
+    expect(config).toMatchObject({
+      editorType: 'customer-forms',
+      autoSave: true,
+      autoSaveDelay: 750,
+      showSettings: false,
+      editableSettings: true,
+      styleValues: { height: [{ value: '10' }] },
+    });
+    expect(config.libraries.map(({ id }) => id)).toEqual([VANILLA_LIBRARY_ID, library.id]);
+    expect(config.libraries[0].fieldTypes.map(({ name }) => name)).toContain('input');
+    expect(config.libraries[1].fieldTypes).toEqual([]);
+    expect(config.libraries.map(({ defaultField }) => defaultField)).toEqual([
+      defaultTypeOption.defaultConfig,
+      defaultTypeOption.defaultConfig,
+    ]);
+  });
+
+  it('derives the engine configuration in the injector that provides the editor', () => {
+    const parent = createEnvironmentInjector(
+      [provideCoreConfig([library])],
+      TestBed.inject(EnvironmentInjector),
+    );
+    const child = createEnvironmentInjector(
+      [{ provide: CORE_LIBRARY_CONFIGS, useValue: [library] }, provideCore()],
+      parent,
+    );
+    try {
+      expect(child.get(BUILDER_ENGINE_CONFIG).libraries.map(({ id }) => id)).toEqual([library.id]);
+    } finally {
+      child.destroy();
+      parent.destroy();
+    }
+  });
 
   it('keeps editable settings for the session with the default store', () => {
     TestBed.configureTestingModule({
