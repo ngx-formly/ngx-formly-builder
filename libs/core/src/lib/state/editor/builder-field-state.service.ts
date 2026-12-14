@@ -7,10 +7,7 @@ type StatefulField = FormlyFieldConfig & { _info?: Pick<FieldInfo, 'id'> };
 
 @Injectable()
 export class BuilderFieldStateService {
-  constructor(
-    // eslint-disable-next-line @angular-eslint/prefer-inject -- The shell facade supplies its existing engine.
-    protected readonly formService: BuilderEngineService = inject(BuilderEngineService),
-  ) {}
+  protected readonly formService = inject(BuilderEngineService);
   private readonly state = linkedSignal({
     source: () => this.formService.activeFieldMap(),
     computation: (fields, previous): Record<string, unknown> =>
