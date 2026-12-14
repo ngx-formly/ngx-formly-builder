@@ -1,7 +1,7 @@
 import {
   BUILDER_ENGINE_CONFIG,
   BuilderEngineService,
-  BuilderFieldStateService as EngineFieldState,
+  BuilderFieldStateService,
 } from '@ngx-formly/builder';
 import { EnvironmentProviders, inject, makeEnvironmentProviders, signal } from '@angular/core';
 import {
@@ -22,7 +22,6 @@ import {
   FormlyBuilderConfig,
   LibraryConfig,
 } from './config/types';
-import { BuilderFieldStateService } from './editor/builder-field-state.service';
 import { coreEngineConfig, CoreFormService } from './editor/core-form.service';
 import { DNDService } from './editor/dnd.service';
 import { PanelService } from './editor/panel.service';
@@ -58,7 +57,6 @@ export function provideCore(styles: StylesConfig = tailwindConfig): EnvironmentP
     ArrayTableDialogService,
     DNDService,
     BuilderFieldStateService,
-    { provide: EngineFieldState, useExisting: BuilderFieldStateService },
   ]);
 }
 

@@ -1,10 +1,9 @@
 import {
   BUILDER_ENGINE_CONFIG,
   BuilderEngineService,
-  BuilderFieldStateService as EngineFieldState,
+  BuilderFieldStateService,
 } from '@ngx-formly/builder';
 import { CoreFormService } from './editor/core-form.service';
-import { BuilderFieldStateService } from './editor/builder-field-state.service';
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { tailwindConfig } from './panel/styling-panel/config/tailwind';
 import { CORE_STYLES_CONFIG, StylesConfig } from './panel/styling-panel/types';
@@ -98,7 +97,9 @@ describe('provideFormlyBuilder', () => {
     });
 
     expect(TestBed.inject(BuilderEngineService)).toBe(TestBed.inject(CoreFormService));
-    expect(TestBed.inject(EngineFieldState)).toBe(TestBed.inject(BuilderFieldStateService));
+    expect(TestBed.inject(BuilderFieldStateService)['formService']).toBe(
+      TestBed.inject(CoreFormService),
+    );
     expect(TestBed.inject(CORE_LIBRARY_CONFIGS).map(({ id }) => id)).toEqual([
       VANILLA_LIBRARY_ID,
       library.id,
