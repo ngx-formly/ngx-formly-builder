@@ -1,15 +1,29 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BuilderEngineService, CORE_FORM_STORE } from '@ngx-formly/builder';
+import { BuilderEngineConfig, BuilderEngineService } from '@ngx-formly/builder';
 import { CoreFieldService } from '../config/core-field.service';
 import { CoreLibraryService } from '../config/core-library.service';
-import { CORE_EDITOR_CONFIG, CORE_LIBRARY_CONFIGS } from '../config/types';
+import { CoreEditorConfig, FieldCategoryOption, LibraryConfig } from '../config/types';
 import { FieldInfo } from '../model/types';
 import { tailwindConfig } from '../panel/styling-panel/config/tailwind';
 import { applyStyleValues } from '../panel/styling-panel/style-values';
 import { CORE_STYLES_CONFIG } from '../panel/styling-panel/types';
 import { CoreAddFieldOption } from './types';
 import { PanelService } from './panel.service';
+
+export function coreEngineConfig(
+  config: CoreEditorConfig,
+  libraries: LibraryConfig[],
+): BuilderEngineConfig {
+  return {
+    ...config,
+    libraries: libraries.map((lib: LibraryConfig) => ({
+      id: lib.id,
+      fieldTypes: lib.fieldCategoryOptions.flatMap((f: FieldCategoryOption) => f.children),
+      defaultField: config.defaultTypeOption.defaultConfig,
+    })),
+  };
+}
 
 /** Shell facade retaining the existing editing API. */
 @Injectable()
@@ -37,18 +51,7 @@ export class CoreFormService extends BuilderEngineService {
   );
 
   constructor() {
-    const config = inject(CORE_EDITOR_CONFIG);
-    super(
-      {
-        ...config,
-        libraries: inject(CORE_LIBRARY_CONFIGS).map((library) => ({
-          id: library.id,
-          fieldTypes: library.fieldCategoryOptions.flatMap((category) => category.children),
-          defaultField: config.defaultTypeOption.defaultConfig,
-        })),
-      },
-      inject(CORE_FORM_STORE),
-    );
+    super();
     this.formSelected$.pipe(takeUntilDestroyed()).subscribe((form) => {
       this.libraryService.setActiveLibrary(form?.libraryId ?? null);
       if (form) this.panelService.setActiveLHSPanel('fields');
