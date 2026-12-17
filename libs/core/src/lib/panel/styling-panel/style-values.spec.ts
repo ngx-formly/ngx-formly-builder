@@ -12,7 +12,7 @@ const option = (styles: StylesConfig, value: string) =>
   options(styles).find((o) => o.value === value)!;
 
 describe('style values', () => {
-  it('tags the Tailwind size, margin and padding options', () => {
+  it('tags the Tailwind size, margin, padding and gap options', () => {
     const tagged = (list: string) =>
       options(tailwindConfig)
         .filter((o) => o.valueList === list)
@@ -22,6 +22,7 @@ describe('style values', () => {
     expect(tagged('width')).toEqual(['w']);
     expect(tagged('margin')).toEqual(['m', 'mx', 'my', 'mt', 'mb', 'ml', 'mr']);
     expect(tagged('padding')).toEqual(['p', 'px', 'py', 'pt', 'pb', 'pl', 'pr']);
+    expect(tagged('gap')).toEqual(['gap', 'gap-x', 'gap-y']);
   });
 
   it('applies a list to every option tagged with it', () => {
@@ -45,7 +46,7 @@ describe('style values', () => {
 
     expect(option(styles, 'm').variants).toEqual([]);
     expect(option(styles, 'p')).toBe(option(tailwindConfig, 'p'));
-    expect(option(styles, 'gap')).toBe(option(tailwindConfig, 'gap'));
+    expect(option(styles, 'items')).toBe(option(tailwindConfig, 'items'));
     expect(applyStyleValues(tailwindConfig, {})).toBe(tailwindConfig);
   });
 
@@ -59,7 +60,7 @@ describe('style values', () => {
     const defaults = defaultStyleValues(tailwindConfig);
     const margin = option(tailwindConfig, 'm');
 
-    expect(Object.keys(defaults)).toEqual(['height', 'width', 'margin', 'padding']);
+    expect(Object.keys(defaults)).toEqual(['height', 'width', 'margin', 'gap', 'padding']);
     expect(defaults.margin!.map((entry) => entry.value)).toEqual(margin.variants);
     expect(defaults.margin![0]).toEqual({ value: '0', label: '0 · 0rem' });
     expect(defaults.margin!.find((entry) => entry.value === 'auto')).toEqual({ value: 'auto' });

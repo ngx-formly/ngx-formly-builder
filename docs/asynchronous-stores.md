@@ -72,7 +72,7 @@ With `editableSettings: true`, users can change autosave, its delay and the styl
 Builder settings panel. Stores can implement both `getSettings$(editorType)` and
 `saveSettings$(editorType, settings)` to keep these changes. `BuilderSettings` contains `autoSave`,
 `autoSaveDelay`, an integer from 0 to 2147483647 milliseconds, and optional `styleValues`: lists of
-`{ value, label? }` for `height`, `width`, `margin` and `padding`. Saved settings belong to an editor
+`{ value, label? }` for `height`, `width`, `margin`, `padding` and `gap`. Saved settings belong to an editor
 namespace and take precedence over the host's values; a list missing from them keeps the host list. `getSettings$` emits `undefined` when none are saved, so that
 the host values apply.
 

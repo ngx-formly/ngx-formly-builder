@@ -30,10 +30,11 @@ describe('isStyleValues', () => {
     { height: [], width: [] },
     { margin: [{ value: '4', label: 'Small' }, { value: 'auto' }], padding: [{ value: 'px' }] },
     { margin: [{ value: '1.5' }, { value: '[3px]' }] },
+    { gap: [{ value: '4', label: 'Small' }] },
     // Extra entry keys are ignored.
     { margin: [{ value: '4', note: 'x' }] },
     // Lists from newer builder versions are ignored.
-    { gap: [{ value: '4' }] },
+    { inset: [{ value: '4' }] },
   ])('accepts %o', (value) => expect(isStyleValues(value)).toBe(true));
 
   it.each([
@@ -53,6 +54,7 @@ describe('isStyleValues', () => {
     { margin: [{ value: 'md:4' }] },
     { margin: [{ value: '4' }, { value: '4', label: 'Again' }] },
     { margin: [{ value: '4', label: 1 }] },
+    { gap: [{ value: 'a b' }] },
   ])('rejects %o', (value) => expect(isStyleValues(value)).toBe(false));
 });
 
@@ -65,14 +67,19 @@ describe('copyBuilderSettings', () => {
       styleValues: {
         margin: [{ value: '4', label: 'Small', note: 'x' }, { value: 'auto' }],
         padding: [],
-        gap: [{ value: '4' }],
+        gap: [{ value: '2' }],
+        inset: [{ value: '4' }],
       },
     };
 
     expect(copyBuilderSettings(settings)).toEqual({
       autoSave: true,
       autoSaveDelay: 1,
-      styleValues: { margin: [{ value: '4', label: 'Small' }, { value: 'auto' }], padding: [] },
+      styleValues: {
+        margin: [{ value: '4', label: 'Small' }, { value: 'auto' }],
+        padding: [],
+        gap: [{ value: '2' }],
+      },
     });
   });
 

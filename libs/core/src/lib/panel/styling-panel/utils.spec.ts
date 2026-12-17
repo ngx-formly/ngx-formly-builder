@@ -162,7 +162,7 @@ describe('styling class tokens', () => {
       const gap: StyleOptionConfig = {
         name: 'Gap',
         value: 'gap',
-        valueList: 'margin',
+        valueList: 'gap',
         variants: [],
       };
       expect(

@@ -1,7 +1,7 @@
 /** Longer timers overflow a 32-bit integer and fire immediately. */
 const MAX_TIMER_DELAY = 2 ** 31 - 1;
 
-const STYLE_VALUE_LISTS = ['height', 'width', 'margin', 'padding'] as const;
+const STYLE_VALUE_LISTS = ['height', 'width', 'margin', 'padding', 'gap'] as const;
 
 /** One CSS class suffix offered by a style option, such as `4` in `m-4`. */
 export interface StyleValue {

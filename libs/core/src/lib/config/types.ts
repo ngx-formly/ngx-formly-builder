@@ -110,7 +110,7 @@ export interface CoreEditorConfig {
   showSettings?: boolean;
   /** Let users edit and share autosave settings; the store must implement settings to save them. Defaults to false. */
   editableSettings?: boolean;
-  /** Values offered for Height, Width, Margin and Padding. Missing lists keep the `styles` values. */
+  /** Values offered for Height, Width, Margin, Padding and Gap. Missing lists keep the `styles` values. */
   styleValues?: StyleValues;
 }
 
@@ -122,7 +122,7 @@ export interface FormlyBuilderConfig {
   showSettings?: boolean;
   /** Let users edit and share autosave settings; the store must implement settings to save them. Defaults to false. */
   editableSettings?: boolean;
-  /** Values offered for Height, Width, Margin and Padding. Missing lists keep the `styles` values. */
+  /** Values offered for Height, Width, Margin, Padding and Gap. Missing lists keep the `styles` values. */
   styleValues?: StyleValues;
   /** Optional UI profiles. Native HTML controls are available without a UI library. */
   libraries?: LibraryConfig[];

@@ -56,6 +56,7 @@ export const STYLE_VALUE_LIST_NAMES: Record<StyleValueList, string> = {
   width: 'Width',
   margin: 'Margin',
   padding: 'Padding',
+  gap: 'Gap',
 };
 
 /** Trimmed values without empty labels, or the first problem found, for users to fix. */

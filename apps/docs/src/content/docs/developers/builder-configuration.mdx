@@ -19,7 +19,7 @@ scope to apply a new configuration. The **Builder settings** panel is read-only 
 | `autoSaveDelay`    | `3000`                           | Debounce delay in milliseconds; inactive when autosave is disabled.               |
 | `formStore`        | Browser local storage            | A class implementing `FormStoreService`.                                          |
 | `styles`           | `tailwindConfig`                 | The complete styling catalogue: breakpoints and Self/Children controls.           |
-| `styleValues`      | Values in `styles`               | Values offered for Height, Width, Margin and Padding, with optional labels.       |
+| `styleValues`      | Values in `styles`               | Values offered for Height, Width, Margin, Padding and Gap, with optional labels.  |
 | `showSettings`     | `true`                           | Show the Builder settings panel on every screen size.                             |
 | `editableSettings` | `false`                          | Let users change and share autosave and style values; saving needs store support. |
 
@@ -58,10 +58,10 @@ autosave leaves explicit Save available.
 
 ## Style values
 
-`styleValues` sets the values offered for Height, Width, Margin and Padding. Each list holds entries
+`styleValues` sets the values offered for Height, Width, Margin, Padding and Gap. Each list holds entries
 with a `value`, the class suffix such as `4` in `m-4`, and an optional `label`. A value has no
 spaces or `:` and appears once per list. The Margin list applies to every margin option (`m`, `mx`,
-`my`, `mt`, `mb`, `ml`, `mr`), and Padding likewise. A list you omit keeps the values in `styles`.
+`my`, `mt`, `mb`, `ml`, `mr`), and Padding and Gap likewise. A list you omit keeps the values in `styles`.
 
 ```ts
 provideFormlyBuilder({
@@ -75,8 +75,17 @@ Hosts can change them later with `updateSettings$({ ...settings(), styleValues }
 saved in a form stay when their value leaves the list; picking another value replaces them.
 
 In a custom `styles` catalogue, tag an option with `valueList: 'height' | 'width' | 'margin' |
-'padding'` to link it to a list. Picking a value then also replaces that option's classes whose
-value is not in the list, if the option has a class prefix and the old value has no dash.
+'padding' | 'gap'` to link it to a list. Picking a value then also replaces that option's classes whose
+value is not in the list, if the option has a class prefix and the old value has no dash outside
+square brackets.
+
+The builder stylesheet contains only the default Tailwind classes. Tailwind cannot find classes
+built from other values, because they exist only in settings and saved forms. Provide CSS for them,
+for example in the application's global stylesheet, wherever the forms are rendered:
+
+```css
+@source inline('{sm:,md:,lg:,xl:,}h-13');
+```
 
 ## Styling choices and labels
 

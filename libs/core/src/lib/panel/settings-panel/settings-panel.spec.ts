@@ -400,6 +400,30 @@ describe('SettingsPanel', () => {
         expect(forms.settings().styleValues).toEqual({ margin });
       });
 
+      it('edits the Gap list', async () => {
+        const { store, input, type, click, button } = await renderLists({});
+        expect(input('Gap value 1')!.value).toBe('0');
+        await type('Gap value 1', '13');
+        await click(button('Save settings'));
+
+        expect(Object.keys(store.saved!.styleValues!)).toEqual(['gap']);
+        expect(store.saved!.styleValues!.gap![0].value).toBe('13');
+      });
+
+      it('warns that new values need CSS from the host app', async () => {
+        const { element } = await renderLists();
+        expect(element.textContent).toContain(
+          'New values take effect only if the host app provides CSS for their classes.',
+        );
+      });
+
+      it('shows no CSS warning without editable lists', async () => {
+        const { element } = await renderLists({
+          styles: { ...tailwindConfig, className: [], fieldGroupClassName: [] },
+        });
+        expect(element.textContent).not.toContain('provides CSS');
+      });
+
       it('saves an empty list', async () => {
         const { store, labelled, click, button, element } = await renderLists();
         await click(labelled('Remove Margin value 1'));

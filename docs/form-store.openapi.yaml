@@ -374,6 +374,8 @@ components:
               $ref: '#/components/schemas/StyleValueList'
             padding:
               $ref: '#/components/schemas/StyleValueList'
+            gap:
+              $ref: '#/components/schemas/StyleValueList'
     StyleValueList:
       description: Values must be unique within the list.
       type: array

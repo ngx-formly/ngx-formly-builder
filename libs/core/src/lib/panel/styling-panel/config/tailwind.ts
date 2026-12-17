@@ -163,7 +163,7 @@ const fieldMargin: StyleOptionCategory = {
       variants: [...numberVariants, ...textVariants],
     },
     {
-      name: 'Horizintal',
+      name: 'Horizontal',
       value: 'mx',
       valueList: 'margin',
       hasBreakpoints: true,
@@ -271,6 +271,7 @@ const fieldGroupGap: StyleOptionCategory = {
     {
       name: 'General',
       value: 'gap',
+      valueList: 'gap',
       spanWidth: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants],
@@ -278,12 +279,14 @@ const fieldGroupGap: StyleOptionCategory = {
     {
       name: 'Horizontal',
       value: 'gap-x',
+      valueList: 'gap',
       variantLabels: spacingLabels,
       variants: [...numberVariants],
     },
     {
       name: 'Vertical',
       value: 'gap-y',
+      valueList: 'gap',
       variantLabels: spacingLabels,
       variants: [...numberVariants],
     },
@@ -303,7 +306,7 @@ const fieldGroupPadding: StyleOptionCategory = {
       variants: [...numberVariants, 'px'],
     },
     {
-      name: 'Horizintal',
+      name: 'Horizontal',
       value: 'px',
       valueList: 'padding',
       hasBreakpoints: true,

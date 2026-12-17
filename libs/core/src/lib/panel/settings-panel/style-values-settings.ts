@@ -7,6 +7,11 @@ import { STYLE_VALUE_LIST_NAMES } from '../styling-panel/style-values';
   selector: 'core-style-values-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (lists().length) {
+      <p class="mb-2 text-muted-color">
+        New values take effect only if the host app provides CSS for their classes.
+      </p>
+    }
     @for (list of lists(); track list.key) {
       <details class="rounded-sm border border-surface-200 p-2 dark:border-surface-700">
         <summary class="cursor-pointer font-medium">
