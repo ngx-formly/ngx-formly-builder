@@ -85,19 +85,27 @@ provideFormlyBuilder({
 Hosts can change them later with `updateSettings$({ ...settings(), styleValues })`. Picking a class
 replaces the option's current class at that breakpoint: one from its list, or one built from its
 class prefix (such as `h-4` or `h-[10px]` for Height) that has no dash outside square brackets.
-A class without that prefix, such as `my-height-lg`, stays in saved forms once it leaves the list;
-remove it from **CSS Class Names**.
+Classes another option offers are kept. Other classes, such as `my-height-lg` or `h-(--size)`, stay
+in saved forms once they leave the list; remove them from **CSS Class Names**. Avoid custom names
+that look like another option's class, such as `my-tall` (Margin Vertical): once it leaves its list,
+picking a Margin Vertical class replaces it.
 
 In a custom `styles` catalogue, tag an option with `valueList` to link it to a list, one option per
-list. Lists apply only when `breakpointAffix` is `prefix`, as in Tailwind: a whole class cannot take
+list. Off-list classes are replaced only when the option has a class prefix in `value`. Lists apply only when `breakpointAffix` is `prefix`, as in Tailwind: a whole class cannot take
 a breakpoint in the middle, as in Bootstrap's `p-md-3`, so such catalogues keep their `variants`.
 
 The builder stylesheet contains only the default Tailwind classes. Tailwind cannot find other
-classes, because they exist only in settings and saved forms. Provide CSS for them,
-for example in the application's global stylesheet, wherever the forms are rendered:
+classes, because they exist only in settings and saved forms. Provide CSS for them, for example in
+the application's global stylesheet, wherever the forms are rendered. List Tailwind utilities with
+`@source inline`, and define your own classes with `@utility` so the breakpoint variants exist too:
 
 ```css
 @source inline('{sm:,md:,lg:,xl:,}h-13');
+
+@utility my-height-lg {
+  height: 30rem;
+}
+@source inline('{sm:,md:,lg:,xl:,}my-height-lg');
 ```
 
 ## Styling choices and labels

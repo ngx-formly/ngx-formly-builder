@@ -73,8 +73,9 @@ Builder settings panel. Stores can implement both `getSettings$(editorType)` and
 `saveSettings$(editorType, settings)` to keep these changes. `BuilderSettings` contains `autoSave`,
 `autoSaveDelay`, an integer from 0 to 2147483647 milliseconds, and optional `styleValues`: lists of
 `{ value, label? }`, where `value` is a whole class such as `h-48`, one list per option: `height`,
-`width`, `margin`, `marginX` … `marginRight`, `gap`, `gapX`, `gapY`, `padding`, `paddingX` …
-`paddingRight`. Saved settings belong to an editor
+`width`, `margin`, `marginX`, `marginY`, `marginTop`, `marginBottom`, `marginLeft`, `marginRight`,
+`gap`, `gapX`, `gapY`, `padding`, `paddingX`, `paddingY`, `paddingTop`, `paddingBottom`,
+`paddingLeft` and `paddingRight`. Saved settings belong to an editor
 namespace and take precedence over the host's values; a list missing from them keeps the host list. `getSettings$` emits `undefined` when none are saved, so that
 the host values apply.
 
