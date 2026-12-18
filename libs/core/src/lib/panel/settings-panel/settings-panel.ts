@@ -110,7 +110,7 @@ import { AutosaveSettings } from './autosave-settings';
                     <p class="mb-1 text-muted-color">{{ option.description }}</p>
                   }
                   <p class="text-muted-color">
-                    Class prefix: {{ option.value ?? '(none)' }} ·
+                    Class prefix: {{ option.classPrefix ?? option.value ?? '(none)' }} ·
                     {{ option.hasBreakpoints ? 'Responsive' : 'All devices' }}
                   </p>
                   <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">

@@ -23,8 +23,17 @@ export interface StyleOptionConfig {
   description?: string;
   value?: string;
   variants: string[];
-  /** Takes its variants and labels from this list of the builder settings when the list is set. */
+  /**
+   * Takes its variants (whole classes) and labels from this list of the builder settings when the
+   * list is set. One option per list, since the classes include the prefix. Only for configs
+   * whose breakpoints are prefixes, such as Tailwind's `sm:`.
+   */
   valueList?: StyleValueList;
+  /**
+   * Set when a value list replaced the variants: classes this prefix builds, such as `h-4` for
+   * `h`, are replaced when a value is picked.
+   */
+  classPrefix?: string;
   /** Display labels keyed by variant; omitted labels fall back to the variant. */
   variantLabels?: Record<string, string>;
   hasBreakpoints?: boolean;

@@ -30,7 +30,9 @@ describe('isStyleValues', () => {
     { height: [], width: [] },
     { margin: [{ value: '4', label: 'Small' }, { value: 'auto' }], padding: [{ value: 'px' }] },
     { margin: [{ value: '1.5' }, { value: '[3px]' }] },
-    { gap: [{ value: '4', label: 'Small' }] },
+    { gap: [{ value: 'gap-4', label: 'Small' }] },
+    { marginTop: [{ value: 'mt-4' }], gapX: [] },
+    { height: [{ value: 'my-height-lg' }] },
     // Extra entry keys are ignored.
     { margin: [{ value: '4', note: 'x' }] },
     // Lists from newer builder versions are ignored.
@@ -55,6 +57,8 @@ describe('isStyleValues', () => {
     { margin: [{ value: '4' }, { value: '4', label: 'Again' }] },
     { margin: [{ value: '4', label: 1 }] },
     { gap: [{ value: 'a b' }] },
+    { height: [{ value: 'sm:h-4' }] },
+    { paddingRight: [{ value: '' }] },
   ])('rejects %o', (value) => expect(isStyleValues(value)).toBe(false));
 });
 
@@ -68,6 +72,7 @@ describe('copyBuilderSettings', () => {
         margin: [{ value: '4', label: 'Small', note: 'x' }, { value: 'auto' }],
         padding: [],
         gap: [{ value: '2' }],
+        gapX: [{ value: 'gap-x-2' }],
         inset: [{ value: '4' }],
       },
     };
@@ -79,6 +84,7 @@ describe('copyBuilderSettings', () => {
         margin: [{ value: '4', label: 'Small' }, { value: 'auto' }],
         padding: [],
         gap: [{ value: '2' }],
+        gapX: [{ value: 'gap-x-2' }],
       },
     });
   });

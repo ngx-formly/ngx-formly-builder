@@ -63,18 +63,20 @@ describe('SettingsPanel', () => {
   });
 
   it('lists the style values in effect', async () => {
-    const element = await render({ styleValues: { height: [{ value: '96', label: 'Tall' }] } });
+    const element = await render({ styleValues: { height: [{ value: 'h-96', label: 'Tall' }] } });
     const forms = TestBed.inject(CoreFormService);
     forms
       .updateSettings$({
         ...forms.settings(),
-        styleValues: { margin: [{ value: '7', label: 'Custom' }] },
+        styleValues: { margin: [{ value: 'm-7', label: 'Custom' }] },
       })
       .subscribe();
     TestBed.tick();
 
     expect(element.textContent).toContain('Tall');
     expect(element.textContent).toContain('Custom');
+    expect(element.textContent).toContain('Class prefix: h ·');
+    expect(element.textContent).toContain('Class prefix: m ·');
     expect(element.textContent).toContain('24 · 6rem'); // Padding keeps the Tailwind values.
   });
 
@@ -376,7 +378,7 @@ describe('SettingsPanel', () => {
         expect(input('Margin value 1')!.value).toBe('4');
         expect(input('Margin label 1')!.value).toBe('Small');
         expect(input('Margin label 2')!.value).toBe('');
-        expect(input('Height value 1')!.value).toBe('0');
+        expect(input('Height value 1')!.value).toBe('h-0');
         expect(input('Height label 1')!.value).toBe('0 · 0rem');
         expect(element.querySelectorAll('input[aria-label^="Height value"]')).toHaveLength(
           tailwindConfig.className[1].options[0].variants.length,
@@ -402,12 +404,12 @@ describe('SettingsPanel', () => {
 
       it('edits the Gap list', async () => {
         const { store, input, type, click, button } = await renderLists({});
-        expect(input('Gap value 1')!.value).toBe('0');
-        await type('Gap value 1', '13');
+        expect(input('Gap value 1')!.value).toBe('gap-0');
+        await type('Gap value 1', 'gap-13');
         await click(button('Save settings'));
 
         expect(Object.keys(store.saved!.styleValues!)).toEqual(['gap']);
-        expect(store.saved!.styleValues!.gap![0].value).toBe('13');
+        expect(store.saved!.styleValues!.gap![0].value).toBe('gap-13');
       });
 
       it('warns that new values need CSS from the host app', async () => {
@@ -440,11 +442,11 @@ describe('SettingsPanel', () => {
         await click(button('Save settings'));
 
         expect(Object.keys(store.saved!.styleValues!)).toEqual(['padding']);
-        expect(store.saved!.styleValues!.padding![0]).toEqual({ value: '0', label: 'None' });
+        expect(store.saved!.styleValues!.padding![0]).toEqual({ value: 'p-0', label: 'None' });
       });
 
       it.each([
-        ['', 'Margin: enter a value in every row.'],
+        ['', 'Margin: enter a class in every row.'],
         ['a b', 'Margin: "a b" cannot contain spaces or ":".'],
         ['md:4', 'Margin: "md:4" cannot contain spaces or ":".'],
         ['8', 'Margin: "8" is listed twice.'],

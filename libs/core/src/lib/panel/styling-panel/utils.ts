@@ -42,8 +42,9 @@ export const hasClass = (source: string, value: string): boolean =>
 
 /**
  * Removes the option's classes at this breakpoint. For an option linked to a value list, this
- * includes values no longer in the list, so picking a new value replaces them; `breakpoints`
- * keeps the classes of the other breakpoints.
+ * includes classes its prefix builds that are no longer in the list, so picking a new value
+ * replaces them; `breakpoints` keeps the classes of the other breakpoints, `options` the classes
+ * other options offer.
  */
 export const removeOptionClasses = (
   source: string,
@@ -51,15 +52,21 @@ export const removeOptionClasses = (
   bp: Breakpoint,
   bpAffix: BreakpointAffix,
   breakpoints: Breakpoint[] = [],
+  options: StyleOptionConfig[] = [],
 ): string => {
-  const classes = new Set(
-    option.variants.map((variant) => formatVariant(variant, option, bp, bpAffix)),
+  const built = (o: StyleOptionConfig) =>
+    o.variants.map((variant) => formatVariant(variant, o, bp, bpAffix));
+  const classes = new Set(built(option));
+  const offered = new Set(
+    options.filter((other) => other.valueList !== option.valueList).flatMap(built),
   );
+  const prefix = option.valueList && (option.classPrefix ?? option.value);
+  const prefixed = { ...option, value: prefix };
   const builtFor = (token: string, breakpoint: Breakpoint) =>
-    isClassOf(token, option, breakpoint, bpAffix);
+    isClassOf(token, prefixed, breakpoint, bpAffix);
   const isStale = (token: string) =>
-    !!option.valueList &&
-    !!option.value &&
+    !!prefix &&
+    !offered.has(token) &&
     builtFor(token, bp) &&
     !breakpoints.some((other) => other.value !== bp.value && builtFor(token, other));
   const tokens = classTokens(source);
@@ -85,6 +92,9 @@ const isClassOf = (
     !value.replace(/\[[^\]]*\]/g, '').includes('-')
   );
 };
+
+export const styleOptions = (config: StylesConfig): StyleOptionConfig[] =>
+  [...config.className, ...config.fieldGroupClassName].flatMap((category) => category.options);
 
 export const removeInvalidDependencies = (
   previous: Record<ClassType, string>,
@@ -116,6 +126,7 @@ export const removeInvalidDependencies = (
               breakpoint,
               config.breakpointAffix,
               config.breakpoints,
+              styleOptions(config),
             );
             if (cleaned !== result[classType]) {
               result[classType] = cleaned;

@@ -165,7 +165,7 @@ const fieldMargin: StyleOptionCategory = {
     {
       name: 'Horizontal',
       value: 'mx',
-      valueList: 'margin',
+      valueList: 'marginX',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, ...textVariants],
@@ -173,7 +173,7 @@ const fieldMargin: StyleOptionCategory = {
     {
       name: 'Vertical',
       value: 'my',
-      valueList: 'margin',
+      valueList: 'marginY',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, ...textVariants],
@@ -181,7 +181,7 @@ const fieldMargin: StyleOptionCategory = {
     {
       name: 'Top',
       value: 'mt',
-      valueList: 'margin',
+      valueList: 'marginTop',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, ...textVariants],
@@ -189,7 +189,7 @@ const fieldMargin: StyleOptionCategory = {
     {
       name: 'Bottom',
       value: 'mb',
-      valueList: 'margin',
+      valueList: 'marginBottom',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, ...textVariants],
@@ -197,7 +197,7 @@ const fieldMargin: StyleOptionCategory = {
     {
       name: 'Left',
       value: 'ml',
-      valueList: 'margin',
+      valueList: 'marginLeft',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, ...textVariants],
@@ -205,7 +205,7 @@ const fieldMargin: StyleOptionCategory = {
     {
       name: 'Right',
       value: 'mr',
-      valueList: 'margin',
+      valueList: 'marginRight',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, ...textVariants],
@@ -279,14 +279,14 @@ const fieldGroupGap: StyleOptionCategory = {
     {
       name: 'Horizontal',
       value: 'gap-x',
-      valueList: 'gap',
+      valueList: 'gapX',
       variantLabels: spacingLabels,
       variants: [...numberVariants],
     },
     {
       name: 'Vertical',
       value: 'gap-y',
-      valueList: 'gap',
+      valueList: 'gapY',
       variantLabels: spacingLabels,
       variants: [...numberVariants],
     },
@@ -308,7 +308,7 @@ const fieldGroupPadding: StyleOptionCategory = {
     {
       name: 'Horizontal',
       value: 'px',
-      valueList: 'padding',
+      valueList: 'paddingX',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, 'px'],
@@ -316,7 +316,7 @@ const fieldGroupPadding: StyleOptionCategory = {
     {
       name: 'Vertical',
       value: 'py',
-      valueList: 'padding',
+      valueList: 'paddingY',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, 'px'],
@@ -324,7 +324,7 @@ const fieldGroupPadding: StyleOptionCategory = {
     {
       name: 'Top',
       value: 'pt',
-      valueList: 'padding',
+      valueList: 'paddingTop',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, 'px'],
@@ -332,7 +332,7 @@ const fieldGroupPadding: StyleOptionCategory = {
     {
       name: 'Bottom',
       value: 'pb',
-      valueList: 'padding',
+      valueList: 'paddingBottom',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, 'px'],
@@ -340,7 +340,7 @@ const fieldGroupPadding: StyleOptionCategory = {
     {
       name: 'Left',
       value: 'pl',
-      valueList: 'padding',
+      valueList: 'paddingLeft',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, 'px'],
@@ -348,7 +348,7 @@ const fieldGroupPadding: StyleOptionCategory = {
     {
       name: 'Right',
       value: 'pr',
-      valueList: 'padding',
+      valueList: 'paddingRight',
       hasBreakpoints: true,
       variantLabels: spacingLabels,
       variants: [...numberVariants, 'px'],
