@@ -363,7 +363,7 @@ components:
           minimum: 0
           maximum: 2147483647
         styleValues:
-          description: Values offered for each style category. A missing list keeps the builder defaults.
+          description: Classes offered for each style option. A missing list keeps the builder defaults.
           type: object
           properties:
             height:
@@ -372,21 +372,49 @@ components:
               $ref: '#/components/schemas/StyleValueList'
             margin:
               $ref: '#/components/schemas/StyleValueList'
-            padding:
+            marginX:
+              $ref: '#/components/schemas/StyleValueList'
+            marginY:
+              $ref: '#/components/schemas/StyleValueList'
+            marginTop:
+              $ref: '#/components/schemas/StyleValueList'
+            marginBottom:
+              $ref: '#/components/schemas/StyleValueList'
+            marginLeft:
+              $ref: '#/components/schemas/StyleValueList'
+            marginRight:
               $ref: '#/components/schemas/StyleValueList'
             gap:
               $ref: '#/components/schemas/StyleValueList'
+            gapX:
+              $ref: '#/components/schemas/StyleValueList'
+            gapY:
+              $ref: '#/components/schemas/StyleValueList'
+            padding:
+              $ref: '#/components/schemas/StyleValueList'
+            paddingX:
+              $ref: '#/components/schemas/StyleValueList'
+            paddingY:
+              $ref: '#/components/schemas/StyleValueList'
+            paddingTop:
+              $ref: '#/components/schemas/StyleValueList'
+            paddingBottom:
+              $ref: '#/components/schemas/StyleValueList'
+            paddingLeft:
+              $ref: '#/components/schemas/StyleValueList'
+            paddingRight:
+              $ref: '#/components/schemas/StyleValueList'
     StyleValueList:
-      description: Values must be unique within the list.
+      description: Classes must be unique within the list.
       type: array
       items:
         type: object
         required: [value]
         properties:
           value:
-            description: One CSS class suffix, such as `4` in `m-4`.
+            description: One whole CSS class, such as `h-48`. The builder adds the breakpoint, such as `sm:`.
             type: string
             pattern: '^[^\s:]+$'
           label:
-            description: Shown instead of the value when set.
+            description: Shown instead of the class when set.
             type: string

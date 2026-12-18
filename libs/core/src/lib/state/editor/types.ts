@@ -37,7 +37,7 @@ export interface BuilderEngineConfig {
   autoSaveDelay?: number;
   /** Load and save user settings through the form store. Defaults to false. */
   editableSettings?: boolean;
-  /** Values offered per style category. Missing lists keep the styles config values. */
+  /** Classes offered per style option. Missing lists keep the styles config classes. */
   styleValues?: StyleValues;
   formStore?: Type<FormStoreService>;
 }

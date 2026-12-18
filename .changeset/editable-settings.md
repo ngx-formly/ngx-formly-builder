@@ -2,4 +2,4 @@
 '@ngx-formly/builder': minor
 ---
 
-Add `editableSettings` so users can change, save, export and import autosave settings and the values offered for Height, Width, Margin, Padding and Gap in Builder settings. Hosts set these values with `styleValues`; custom style options link to them with `valueList`. Stores can persist them with the optional `getSettings$` and `saveSettings$` methods; the HTTP store supports both, the default local store does not.
+Add `editableSettings` so users can change, save, export and import autosave settings and the Tailwind classes offered for each Size, Margin, Gap and Padding option in Builder settings. Hosts set these classes with `styleValues`; custom style options link to them with `valueList`. Stores can persist them with the optional `getSettings$` and `saveSettings$` methods; the HTTP store supports both, the default local store does not.

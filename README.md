@@ -188,8 +188,8 @@ Use your own profile for `myFormlyLibrary`. Toggle `.dark` on the document root 
 using `tailwindConfig` as an optional starting point. Style options accept `variantLabels` and
 `description`; their saved class values stay unchanged. The **Builder settings** panel shows
 the effective configuration, including before a form is opened. Pass `styleValues` to set the
-values offered for Height, Width, Margin, Padding and Gap. Set `editableSettings: true` to let users
-change and share autosave settings and these values there, or `showSettings: false` to hide the
+classes offered for each Size, Margin, Gap and Padding option. Set `editableSettings: true` to let
+users change and share autosave settings and these classes there, or `showSettings: false` to hide the
 panel in your application. Host CSS determines the actual dimensions and available classes.
 The API is experimental in `0.0.x`.
 

@@ -10,18 +10,18 @@ scope to apply a new configuration. The **Builder settings** panel is read-only 
 
 ## Available settings
 
-| Option             | Default                          | Purpose                                                                           |
-| ------------------ | -------------------------------- | --------------------------------------------------------------------------------- |
-| `libraries`        | `[]`                             | Additional UI profiles. Native Vanilla fields are always registered.              |
-| `formTemplates`    | Templates from visible libraries | Shared templates that replace library-specific templates; `[]` offers none.       |
-| `editorType`       | `'form-editor'`                  | Namespace for persisted documents. Use distinct values for independent editors.   |
-| `autoSave`         | `false`                          | Persist form changes automatically.                                               |
-| `autoSaveDelay`    | `3000`                           | Debounce delay in milliseconds; inactive when autosave is disabled.               |
-| `formStore`        | Browser local storage            | A class implementing `FormStoreService`.                                          |
-| `styles`           | `tailwindConfig`                 | The complete styling catalogue: breakpoints and Self/Children controls.           |
-| `styleValues`      | Values in `styles`               | Values offered for Height, Width, Margin, Padding and Gap, with optional labels.  |
-| `showSettings`     | `true`                           | Show the Builder settings panel on every screen size.                             |
-| `editableSettings` | `false`                          | Let users change and share autosave and style values; saving needs store support. |
+| Option             | Default                          | Purpose                                                                            |
+| ------------------ | -------------------------------- | ---------------------------------------------------------------------------------- |
+| `libraries`        | `[]`                             | Additional UI profiles. Native Vanilla fields are always registered.               |
+| `formTemplates`    | Templates from visible libraries | Shared templates that replace library-specific templates; `[]` offers none.        |
+| `editorType`       | `'form-editor'`                  | Namespace for persisted documents. Use distinct values for independent editors.    |
+| `autoSave`         | `false`                          | Persist form changes automatically.                                                |
+| `autoSaveDelay`    | `3000`                           | Debounce delay in milliseconds; inactive when autosave is disabled.                |
+| `formStore`        | Browser local storage            | A class implementing `FormStoreService`.                                           |
+| `styles`           | `tailwindConfig`                 | The complete styling catalogue: breakpoints and Self/Children controls.            |
+| `styleValues`      | Classes in `styles`              | Classes offered per Size, Margin, Gap and Padding option, with optional labels.    |
+| `showSettings`     | `true`                           | Show the Builder settings panel on every screen size.                              |
+| `editableSettings` | `false`                          | Let users change and share autosave and style classes; saving needs store support. |
 
 The settings panel works without an open form. It shows effective settings, libraries, template
 names, and styling choices. It does not display stored form data or serialize services and components.
@@ -39,7 +39,7 @@ provideFormlyBuilder({
 
 ## Editable settings
 
-Set `editableSettings: true` to let users change autosave, its delay and the style values in the
+Set `editableSettings: true` to let users change autosave, its delay and the style classes in the
 settings panel. Users can also export these settings as JSON, import them elsewhere, and reset them to
 your values. Other settings stay read-only.
 
@@ -56,31 +56,44 @@ For custom persistence, supply `formStore: YourFormStore`. Implement the exporte
 contract in your application and provide any dependencies its constructor needs. Turning off
 autosave leaves explicit Save available.
 
-## Style values
+## Style classes
 
-`styleValues` sets the values offered for Height, Width, Margin, Padding and Gap. Each list holds entries
-with a `value`, the class suffix such as `4` in `m-4`, and an optional `label`. A value has no
-spaces or `:` and appears once per list. The Margin list applies to every margin option (`m`, `mx`,
-`my`, `mt`, `mb`, `ml`, `mr`), and Padding and Gap likewise. A list you omit keeps the values in `styles`.
+`styleValues` sets the classes offered for each Size, Margin, Gap and Padding option. There is one
+list per option:
+
+| Category | Lists                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------- |
+| Size     | `height`, `width`                                                                               |
+| Margin   | `margin`, `marginX`, `marginY`, `marginTop`, `marginBottom`, `marginLeft`, `marginRight`        |
+| Gap      | `gap`, `gapX`, `gapY`                                                                           |
+| Padding  | `padding`, `paddingX`, `paddingY`, `paddingTop`, `paddingBottom`, `paddingLeft`, `paddingRight` |
+
+Each list holds entries with a `value`, a whole class such as `h-48` or `my-height-lg`, and an
+optional `label`. A class has no spaces or `:` and appears once per list. The builder adds the
+breakpoint in front, so `h-48` picked at SM becomes `sm:h-48`. A list you omit keeps the Tailwind
+classes in `styles`.
 
 ```ts
 provideFormlyBuilder({
   styleValues: {
-    margin: [{ value: '0', label: 'None' }, { value: '4', label: 'Small' }, { value: 'auto' }],
+    marginTop: [{ value: 'mt-0', label: 'None' }, { value: 'mt-4', label: 'Small' }],
+    height: [{ value: 'h-48' }, { value: 'my-height-lg', label: 'Large' }],
   },
 });
 ```
 
-Hosts can change them later with `updateSettings$({ ...settings(), styleValues })`. Classes already
-saved in a form stay when their value leaves the list; picking another value replaces them.
+Hosts can change them later with `updateSettings$({ ...settings(), styleValues })`. Picking a class
+replaces the option's current class at that breakpoint: one from its list, or one built from its
+class prefix (such as `h-4` or `h-[10px]` for Height) that has no dash outside square brackets.
+A class without that prefix, such as `my-height-lg`, stays in saved forms once it leaves the list;
+remove it from **CSS Class Names**.
 
-In a custom `styles` catalogue, tag an option with `valueList: 'height' | 'width' | 'margin' |
-'padding' | 'gap'` to link it to a list. Picking a value then also replaces that option's classes whose
-value is not in the list, if the option has a class prefix and the old value has no dash outside
-square brackets.
+In a custom `styles` catalogue, tag an option with `valueList` to link it to a list, one option per
+list. Lists apply only when `breakpointAffix` is `prefix`, as in Tailwind: a whole class cannot take
+a breakpoint in the middle, as in Bootstrap's `p-md-3`, so such catalogues keep their `variants`.
 
-The builder stylesheet contains only the default Tailwind classes. Tailwind cannot find classes
-built from other values, because they exist only in settings and saved forms. Provide CSS for them,
+The builder stylesheet contains only the default Tailwind classes. Tailwind cannot find other
+classes, because they exist only in settings and saved forms. Provide CSS for them,
 for example in the application's global stylesheet, wherever the forms are rendered:
 
 ```css
