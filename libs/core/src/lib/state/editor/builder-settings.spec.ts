@@ -408,7 +408,7 @@ describe('builder settings', () => {
       getSettings().mockReturnValue(
         of({
           ...saved,
-          styleValues: { margin: [{ value: '4', note: 'x' }], gap: [{ value: '1' }] },
+          styleValues: { margin: [{ value: '4', note: 'x' }], inset: [{ value: '1' }] },
         } as unknown as BuilderSettings),
       );
       const engine = setupEditable();

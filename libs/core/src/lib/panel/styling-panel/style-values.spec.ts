@@ -4,7 +4,7 @@ import { CoreFormService } from '../../editor/core-form.service';
 import { provideFormlyBuilder } from '../../provider';
 import { tailwindConfig } from './config/tailwind';
 import { applyStyleValues, defaultStyleValues } from './style-values';
-import { StylesConfig } from './types';
+import { BreakpointAffix, StylesConfig } from './types';
 
 const options = (styles: StylesConfig) =>
   [...styles.className, ...styles.fieldGroupClassName].flatMap((category) => category.options);
@@ -12,58 +12,86 @@ const option = (styles: StylesConfig, value: string) =>
   options(styles).find((o) => o.value === value)!;
 
 describe('style values', () => {
-  it('tags the Tailwind size, margin and padding options', () => {
-    const tagged = (list: string) =>
-      options(tailwindConfig)
-        .filter((o) => o.valueList === list)
-        .map((o) => o.value);
+  it('tags each Tailwind size, margin, gap and padding option with its own list', () => {
+    const tagged = options(tailwindConfig).filter((o) => o.valueList);
+    const list = (value: string) => option(tailwindConfig, value).valueList;
 
-    expect(tagged('height')).toEqual(['h']);
-    expect(tagged('width')).toEqual(['w']);
-    expect(tagged('margin')).toEqual(['m', 'mx', 'my', 'mt', 'mb', 'ml', 'mr']);
-    expect(tagged('padding')).toEqual(['p', 'px', 'py', 'pt', 'pb', 'pl', 'pr']);
+    expect(list('h')).toBe('height');
+    expect(list('mx')).toBe('marginX');
+    expect(list('gap-y')).toBe('gapY');
+    expect(list('pr')).toBe('paddingRight');
+    expect(tagged.length).toBe(19);
+    expect(new Set(tagged.map((o) => o.valueList)).size).toBe(19);
+    expect(list('items')).toBeUndefined();
   });
 
-  it('applies a list to every option tagged with it', () => {
+  it('applies a list as whole classes', () => {
     const styles = applyStyleValues(tailwindConfig, {
-      margin: [{ value: '4', label: 'Small' }, { value: 'auto' }],
+      marginX: [{ value: 'mx-4', label: 'Small' }, { value: 'my-space' }],
     });
+    const marginX = options(styles).find((o) => o.classPrefix === 'mx')!;
 
-    for (const value of ['m', 'mx', 'my', 'mt', 'mb', 'ml', 'mr']) {
-      expect(option(styles, value).variants).toEqual(['4', 'auto']);
-      expect(option(styles, value).variantLabels).toEqual({ '4': 'Small' });
-    }
+    expect(marginX.value).toBeUndefined();
+    expect(marginX.variants).toEqual(['mx-4', 'my-space']);
+    expect(marginX.variantLabels).toEqual({ 'mx-4': 'Small' });
+    expect(option(styles, 'm')).toBe(option(tailwindConfig, 'm'));
   });
 
   it('shows the value when a label is empty', () => {
-    const styles = applyStyleValues(tailwindConfig, { margin: [{ value: '4', label: '' }] });
-    expect(option(styles, 'm').variantLabels).toEqual({});
+    const styles = applyStyleValues(tailwindConfig, { margin: [{ value: 'm-4', label: '' }] });
+    expect(options(styles).find((o) => o.classPrefix === 'm')!.variantLabels).toEqual({});
   });
 
   it('leaves untagged options and lists not given unchanged', () => {
     const styles = applyStyleValues(tailwindConfig, { margin: [] });
 
-    expect(option(styles, 'm').variants).toEqual([]);
+    expect(options(styles).find((o) => o.classPrefix === 'm')!.variants).toEqual([]);
     expect(option(styles, 'p')).toBe(option(tailwindConfig, 'p'));
-    expect(option(styles, 'gap')).toBe(option(tailwindConfig, 'gap'));
+    expect(option(styles, 'items')).toBe(option(tailwindConfig, 'items'));
     expect(applyStyleValues(tailwindConfig, {})).toBe(tailwindConfig);
   });
 
   it('does not change the given config', () => {
     const before = JSON.stringify(tailwindConfig);
-    applyStyleValues(tailwindConfig, { height: [{ value: '4' }] });
+    applyStyleValues(tailwindConfig, { height: [{ value: 'h-4' }] });
     expect(JSON.stringify(tailwindConfig)).toBe(before);
   });
 
-  it('reads the starting lists from the first tagged option', () => {
+  it('reads the starting lists as whole classes', () => {
     const defaults = defaultStyleValues(tailwindConfig);
-    const margin = option(tailwindConfig, 'm');
 
-    expect(Object.keys(defaults)).toEqual(['height', 'width', 'margin', 'padding']);
-    expect(defaults.margin!.map((entry) => entry.value)).toEqual(margin.variants);
-    expect(defaults.margin![0]).toEqual({ value: '0', label: '0 · 0rem' });
-    expect(defaults.margin!.find((entry) => entry.value === 'auto')).toEqual({ value: 'auto' });
-    expect(applyStyleValues(tailwindConfig, defaults)).toEqual(tailwindConfig);
+    expect(Object.keys(defaults)).toEqual([
+      'height',
+      'width',
+      'margin',
+      'marginX',
+      'marginY',
+      'marginTop',
+      'marginBottom',
+      'marginLeft',
+      'marginRight',
+      'gap',
+      'gapX',
+      'gapY',
+      'padding',
+      'paddingX',
+      'paddingY',
+      'paddingTop',
+      'paddingBottom',
+      'paddingLeft',
+      'paddingRight',
+    ]);
+    expect(defaults.height![0]).toEqual({ value: 'h-0', label: '0 · 0rem' });
+    expect(defaults.height).toContainEqual({ value: 'h-full' });
+    expect(defaults.marginTop![0]).toEqual({ value: 'mt-0', label: '0 · 0rem' });
+    expect(defaults.margin!.length).toBe(option(tailwindConfig, 'm').variants.length);
+  });
+
+  it('ignores lists for configs without prefix breakpoints', () => {
+    const styles = { ...tailwindConfig, breakpointAffix: BreakpointAffix.INFIX };
+
+    expect(applyStyleValues(styles, { height: [{ value: 'h-4' }] })).toBe(styles);
+    expect(defaultStyleValues(styles)).toEqual({});
   });
 
   it('offers no list for a config without tagged options', () => {
@@ -78,17 +106,19 @@ describe('CoreFormService.styles', () => {
 
   it('follows the host lists and later settings updates', () => {
     TestBed.configureTestingModule({
-      providers: [provideFormlyBuilder({ styleValues: { height: [{ value: '8' }] } })],
+      providers: [provideFormlyBuilder({ styleValues: { height: [{ value: 'h-8' }] } })],
     });
     const forms = TestBed.inject(CoreFormService);
-    expect(option(forms.styles(), 'h').variants).toEqual(['8']);
+    const listed = (prefix: string) =>
+      options(forms.styles()).find((o) => o.classPrefix === prefix)!;
+    expect(listed('h').variants).toEqual(['h-8']);
     expect(option(forms.styles(), 'm')).toBe(option(tailwindConfig, 'm'));
 
     forms
-      .updateSettings$({ ...forms.settings(), styleValues: { margin: [{ value: '2' }] } })
+      .updateSettings$({ ...forms.settings(), styleValues: { margin: [{ value: 'm-2' }] } })
       .subscribe();
-    expect(option(forms.styles(), 'h').variants).toEqual(['8']);
-    expect(option(forms.styles(), 'm').variants).toEqual(['2']);
+    expect(listed('h').variants).toEqual(['h-8']);
+    expect(listed('m').variants).toEqual(['m-2']);
   });
 
   it('uses the host styles config without lists', () => {

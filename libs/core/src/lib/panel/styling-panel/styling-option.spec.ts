@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoreFieldService } from '../../config/core-field.service';
@@ -71,16 +71,16 @@ describe('StylingOption', () => {
 
   describe('with a value list', () => {
     const margin = applyStyleValues(tailwindConfig, {
-      margin: [{ value: '7', label: 'Custom' }],
+      margin: [{ value: 'm-7', label: 'Custom' }],
     }).className.find((category) => category.name === 'Margin')!.options;
 
     beforeEach(() => fixture.componentRef.setInput('option', margin[0]));
 
     it('adds, shows and clears a list value', () => {
-      expect(component.variantOptions()).toEqual([{ value: '7', label: 'Custom' }]);
-      component.selectVariant('7');
+      expect(component.variantOptions()).toEqual([{ value: 'm-7', label: 'Custom' }]);
+      component.selectVariant('m-7');
       expect(activeField().className).toBe('m-7');
-      expect(component.selectedVariant()).toBe('7');
+      expect(component.selectedVariant()).toBe('m-7');
 
       component['clear']();
       expect(activeField()).not.toHaveProperty('className');
@@ -90,9 +90,42 @@ describe('StylingOption', () => {
       activeField.set({ className: 'm-4 mx-4 sm:m-4 custom', fieldGroupClassName: '' });
       expect(component.selectedVariant()).toBeUndefined();
 
-      component.selectVariant('7');
+      component.selectVariant('m-7');
       expect(activeField().className).toBe('mx-4 sm:m-4 custom m-7');
     });
+
+    it('offers custom classes and adds the breakpoint before them', () => {
+      fixture.componentRef.setInput('option', {
+        name: 'Height',
+        valueList: 'height',
+        classPrefix: 'h',
+        hasBreakpoints: true,
+        variants: ['h-13', 'my-height-lg'],
+      });
+      activeField.set({ className: 'h-4 my-height-lg', fieldGroupClassName: '' });
+      expect(component.selectedVariant()).toBe('my-height-lg');
+
+      fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[1]);
+      component.selectVariant('h-13');
+      expect(activeField().className).toBe('h-4 my-height-lg sm:h-13');
+
+      fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[0]);
+      component.selectVariant('h-13');
+      expect(activeField().className).toBe('sm:h-13 h-13');
+    });
+  });
+
+  it("keeps a picked class of another list that starts with this option's prefix", () => {
+    config = applyStyleValues(config, { height: [{ value: 'my-tall' }] });
+    (TestBed.inject(CoreFormService).styles as WritableSignal<StylesConfig>).set(config);
+    const marginY = config.className
+      .find((category) => category.name === 'Margin')!
+      .options.find((option) => option.value === 'my')!;
+    fixture.componentRef.setInput('option', marginY);
+    activeField.set({ className: 'my-tall', fieldGroupClassName: '' });
+
+    component.selectVariant('4');
+    expect(activeField().className).toBe('my-tall my-4');
   });
 
   it('clears only the selected option, preserving custom and responsive classes', () => {

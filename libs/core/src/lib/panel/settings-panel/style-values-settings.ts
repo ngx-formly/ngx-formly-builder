@@ -2,24 +2,30 @@ import { ChangeDetectionStrategy, Component, computed, input, model } from '@ang
 import type { StyleValue, StyleValueList, StyleValues } from '@ngx-formly/builder';
 import { STYLE_VALUE_LIST_NAMES } from '../styling-panel/style-values';
 
-/** Rows of value + optional label for each style value list; the parent form saves them. */
+/** Rows of class + optional label for each style value list; the parent form saves them. */
 @Component({
   selector: 'core-style-values-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (lists().length) {
+      <p class="mb-2 text-muted-color">
+        New classes take effect only if the host app provides their CSS.
+      </p>
+    }
     @for (list of lists(); track list.key) {
       <details class="rounded-sm border border-surface-200 p-2 dark:border-surface-700">
         <summary class="cursor-pointer font-medium">
-          {{ list.name }} · {{ values()[list.key]!.length }} values
+          @let count = values()[list.key]!.length;
+          {{ list.name }} · {{ count }} {{ count === 1 ? 'class' : 'classes' }}
         </summary>
         <div class="mt-2 flex flex-col gap-2">
           @for (entry of values()[list.key]; track $index) {
-            <div class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2">
+            <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
               <input
                 coreInput
                 class="w-full min-w-0"
-                placeholder="Value"
-                [attr.aria-label]="list.name + ' value ' + ($index + 1)"
+                placeholder="Class"
+                [attr.aria-label]="list.name + ' class ' + ($index + 1)"
                 [value]="entry.value"
                 [disabled]="disabled()"
                 (input)="edit(list.key, $index, { value: field($event) })"
@@ -37,7 +43,7 @@ import { STYLE_VALUE_LIST_NAMES } from '../styling-panel/style-values';
                 coreButton
                 text
                 type="button"
-                [attr.aria-label]="'Remove ' + list.name + ' value ' + ($index + 1)"
+                [attr.aria-label]="'Remove ' + list.name + ' class ' + ($index + 1)"
                 [disabled]="disabled()"
                 (click)="remove(list.key, $index)"
               >
@@ -49,18 +55,20 @@ import { STYLE_VALUE_LIST_NAMES } from '../styling-panel/style-values';
               </button>
             </div>
           } @empty {
-            <p class="text-muted-color">No {{ list.name }} values: its options offer no choices.</p>
+            <p class="text-muted-color">
+              No {{ list.name }} classes: its option offers no choices.
+            </p>
           }
           <button
             coreButton
             text
             type="button"
             class="self-start"
-            [attr.aria-label]="'Add ' + list.name + ' value'"
+            [attr.aria-label]="'Add ' + list.name + ' class'"
             [disabled]="disabled()"
             (click)="add(list.key)"
           >
-            Add value
+            Add class
           </button>
         </div>
       </details>

@@ -95,11 +95,16 @@ describe('styling class tokens', () => {
     const breakpoints = [defaultBreakpoint, sm];
     const margin: StyleOptionConfig = {
       name: 'General',
-      value: 'm',
+      classPrefix: 'm',
       valueList: 'margin',
-      variants: ['4'],
+      variants: ['m-4'],
     };
-    const marginX: StyleOptionConfig = { ...margin, value: 'mx' };
+    const marginX: StyleOptionConfig = {
+      ...margin,
+      classPrefix: 'mx',
+      valueList: 'marginX',
+      variants: ['mx-4'],
+    };
 
     it('also removes classes built from values no longer in the list', () => {
       expect(
@@ -125,10 +130,48 @@ describe('styling class tokens', () => {
       ).toBe('m-7');
     });
 
+    it('removes a custom class in the list', () => {
+      const height: StyleOptionConfig = {
+        name: 'Height',
+        classPrefix: 'h',
+        valueList: 'height',
+        variants: ['my-height-lg', 'h-13'],
+      };
+      expect(
+        removeOptionClasses(
+          'my-height-lg h-4 sm:h-4',
+          height,
+          defaultBreakpoint,
+          BreakpointAffix.PREFIX,
+          breakpoints,
+        ),
+      ).toBe('sm:h-4');
+    });
+
+    it('keeps a class another option offers', () => {
+      const marginY: StyleOptionConfig = {
+        name: 'Vertical',
+        classPrefix: 'my',
+        valueList: 'marginY',
+        variants: ['my-4'],
+      };
+      const height: StyleOptionConfig = { name: 'Height', variants: ['my-tall'] };
+      expect(
+        removeOptionClasses(
+          'my-tall my-2',
+          marginY,
+          defaultBreakpoint,
+          BreakpointAffix.PREFIX,
+          breakpoints,
+          [marginY, height],
+        ),
+      ).toBe('my-tall');
+    });
+
     it('does not confuse a value with a longer prefix', () => {
       const padding: StyleOptionConfig = {
         name: 'General',
-        value: 'p',
+        classPrefix: 'p',
         valueList: 'padding',
         variants: [],
       };
@@ -148,9 +191,10 @@ describe('styling class tokens', () => {
       (affix) => {
         // Without a colon, as in Bootstrap (`m-sm-7`), only the breakpoint list tells them apart.
         const smBootstrap = { ...sm, value: 'sm' };
-        const small = formatVariant('7', margin, smBootstrap, affix);
+        const prefixed = { ...margin, value: 'm', classPrefix: undefined };
+        const small = formatVariant('7', prefixed, smBootstrap, affix);
         expect(
-          removeOptionClasses(`m-7 ${small}`, margin, defaultBreakpoint, affix, [
+          removeOptionClasses(`m-7 ${small}`, prefixed, defaultBreakpoint, affix, [
             defaultBreakpoint,
             smBootstrap,
           ]),
@@ -161,8 +205,8 @@ describe('styling class tokens', () => {
     it('keeps the classes of options with a longer prefix', () => {
       const gap: StyleOptionConfig = {
         name: 'Gap',
-        value: 'gap',
-        valueList: 'margin',
+        classPrefix: 'gap',
+        valueList: 'gap',
         variants: [],
       };
       expect(
@@ -180,7 +224,7 @@ describe('styling class tokens', () => {
       expect(
         removeOptionClasses(
           'm-7 m-4',
-          { ...margin, valueList: undefined },
+          { name: 'General', value: 'm', variants: ['4'] },
           defaultBreakpoint,
           BreakpointAffix.PREFIX,
           breakpoints,

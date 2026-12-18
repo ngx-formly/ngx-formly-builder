@@ -85,7 +85,7 @@ test('saves, exports, resets and imports the autosave settings', async ({ page }
   await expect(delay).toHaveValue('500');
 });
 
-test('edits the margin values offered by the styling panel', async ({ page }) => {
+test('edits the margin classes offered by the styling panel', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto('/workspaces/settings');
   const panel = page.locator('core-settings-panel');
@@ -95,7 +95,7 @@ test('edits the margin values offered by the styling panel', async ({ page }) =>
   const settings = {
     autoSave: false,
     autoSaveDelay: 3000,
-    styleValues: { margin: [{ value: '4', label: 'Small' }, { value: '8' }] },
+    styleValues: { margin: [{ value: 'm-4', label: 'Small' }, { value: 'm-8' }] },
   };
   await (
     await chooserPromise
@@ -105,8 +105,8 @@ test('edits the margin values offered by the styling panel', async ({ page }) =>
     buffer: Buffer.from(JSON.stringify(settings)),
   });
   await expect(status).toHaveText('Settings updated.');
-  await panel.getByText('Margin · 2 values', { exact: true }).click();
-  await panel.getByRole('button', { name: 'Remove Margin value 2', exact: true }).click();
+  await panel.getByText('Margin · 2 classes', { exact: true }).click();
+  await panel.getByRole('button', { name: 'Remove Margin class 2', exact: true }).click();
   await panel.getByRole('button', { name: 'Save settings', exact: true }).click();
   await expect(status).toHaveText('Settings updated.');
 
@@ -126,10 +126,10 @@ test('edits the margin values offered by the styling panel', async ({ page }) =>
   );
 
   await page.goto('/workspaces/settings');
-  await expect(panel.getByText('Margin · 1 values', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Margin · 1 class', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Reset to host defaults', exact: true }).click();
   await expect(status).toHaveText('Settings updated.');
-  await expect(panel.getByText('Margin · 36 values', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Margin · 36 classes', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(panel.getByText('Margin · 36 values', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Margin · 36 classes', { exact: true })).toBeVisible();
 });

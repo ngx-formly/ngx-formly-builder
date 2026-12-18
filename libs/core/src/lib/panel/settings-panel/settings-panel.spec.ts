@@ -62,19 +62,21 @@ describe('SettingsPanel', () => {
     expect(element.textContent).toContain('750 ms (inactive)');
   });
 
-  it('lists the style values in effect', async () => {
-    const element = await render({ styleValues: { height: [{ value: '96', label: 'Tall' }] } });
+  it('lists the style classes in effect', async () => {
+    const element = await render({ styleValues: { height: [{ value: 'h-96', label: 'Tall' }] } });
     const forms = TestBed.inject(CoreFormService);
     forms
       .updateSettings$({
         ...forms.settings(),
-        styleValues: { margin: [{ value: '7', label: 'Custom' }] },
+        styleValues: { margin: [{ value: 'm-7', label: 'Custom' }] },
       })
       .subscribe();
     TestBed.tick();
 
     expect(element.textContent).toContain('Tall');
     expect(element.textContent).toContain('Custom');
+    expect(element.textContent).toContain('Class prefix: h ·');
+    expect(element.textContent).toContain('Class prefix: m ·');
     expect(element.textContent).toContain('24 · 6rem'); // Padding keeps the Tailwind values.
   });
 
@@ -204,7 +206,7 @@ describe('SettingsPanel', () => {
     it('shows the effective autosave settings as controls', async () => {
       const { element, autosave, delay } = await renderEditable({ autoSaveDelay: 750 });
       expect(element.textContent).toContain(
-        'Autosave and style values can be changed here; other settings come from the host application',
+        'Autosave and style classes can be changed here; other settings come from the host application',
       );
       expect(element.textContent).toContain('form-editor');
       expect(element.textContent).toContain('Browser local storage');
@@ -354,7 +356,7 @@ describe('SettingsPanel', () => {
     describe('style values', () => {
       const host = {
         styleValues: {
-          margin: [{ value: '4', label: 'Small' }, { value: '8' }],
+          margin: [{ value: 'm-4', label: 'Small' }, { value: 'm-8' }],
         },
       };
       async function renderLists(config: FormlyBuilderConfig = host) {
@@ -371,27 +373,27 @@ describe('SettingsPanel', () => {
         return { ...view, input, labelled, type };
       }
 
-      it('shows the values in effect for each list', async () => {
+      it('shows the classes in effect for each list', async () => {
         const { input, element } = await renderLists();
-        expect(input('Margin value 1')!.value).toBe('4');
+        expect(input('Margin class 1')!.value).toBe('m-4');
         expect(input('Margin label 1')!.value).toBe('Small');
         expect(input('Margin label 2')!.value).toBe('');
-        expect(input('Height value 1')!.value).toBe('0');
+        expect(input('Height class 1')!.value).toBe('h-0');
         expect(input('Height label 1')!.value).toBe('0 · 0rem');
-        expect(element.querySelectorAll('input[aria-label^="Height value"]')).toHaveLength(
+        expect(element.querySelectorAll('input[aria-label^="Height class"]')).toHaveLength(
           tailwindConfig.className[1].options[0].variants.length,
         );
       });
 
-      it('saves edited, added and removed values', async () => {
+      it('saves edited, added and removed classes', async () => {
         const { forms, store, type, labelled, click, button } = await renderLists();
         await type('Margin label 2', ' Large ');
-        await click(labelled('Remove Margin value 1'));
-        await click(labelled('Add Margin value'));
-        await type('Margin value 2', '12');
+        await click(labelled('Remove Margin class 1'));
+        await click(labelled('Add Margin class'));
+        await type('Margin class 2', 'm-12');
         await click(button('Save settings'));
 
-        const margin = [{ value: '8', label: 'Large' }, { value: '12' }];
+        const margin = [{ value: 'm-8', label: 'Large' }, { value: 'm-12' }];
         expect(store.saved).toEqual({
           autoSave: false,
           autoSaveDelay: 3000,
@@ -400,11 +402,46 @@ describe('SettingsPanel', () => {
         expect(forms.settings().styleValues).toEqual({ margin });
       });
 
+      it('edits the Gap list', async () => {
+        const { store, input, type, click, button } = await renderLists({});
+        expect(input('Gap class 1')!.value).toBe('gap-0');
+        await type('Gap class 1', 'gap-13');
+        await click(button('Save settings'));
+
+        expect(Object.keys(store.saved!.styleValues!)).toEqual(['gap']);
+        expect(store.saved!.styleValues!.gap![0].value).toBe('gap-13');
+      });
+
+      it('names each list with its class count', async () => {
+        const { element } = await renderLists();
+        const summaries = [...element.querySelectorAll('summary')].map((s) =>
+          s.textContent!.trim(),
+        );
+        expect(summaries).toContain('Margin · 2 classes');
+        expect(summaries).toContain('Margin Top · 36 classes');
+        expect(summaries).toContain('Gap Horizontal · 34 classes');
+        expect(summaries).toHaveLength(19);
+      });
+
+      it('warns that new classes need CSS from the host app', async () => {
+        const { element } = await renderLists();
+        expect(element.textContent).toContain(
+          'New classes take effect only if the host app provides their CSS.',
+        );
+      });
+
+      it('shows no CSS warning without editable lists', async () => {
+        const { element } = await renderLists({
+          styles: { ...tailwindConfig, className: [], fieldGroupClassName: [] },
+        });
+        expect(element.textContent).not.toContain('New classes take effect');
+      });
+
       it('saves an empty list', async () => {
         const { store, labelled, click, button, element } = await renderLists();
-        await click(labelled('Remove Margin value 1'));
-        await click(labelled('Remove Margin value 1'));
-        expect(element.textContent).toContain('No Margin values: its options offer no choices.');
+        await click(labelled('Remove Margin class 1'));
+        await click(labelled('Remove Margin class 1'));
+        expect(element.textContent).toContain('No Margin classes: its option offers no choices.');
         await click(button('Save settings'));
 
         expect(store.saved?.styleValues).toEqual({ margin: [] });
@@ -416,17 +453,17 @@ describe('SettingsPanel', () => {
         await click(button('Save settings'));
 
         expect(Object.keys(store.saved!.styleValues!)).toEqual(['padding']);
-        expect(store.saved!.styleValues!.padding![0]).toEqual({ value: '0', label: 'None' });
+        expect(store.saved!.styleValues!.padding![0]).toEqual({ value: 'p-0', label: 'None' });
       });
 
       it.each([
-        ['', 'Margin: enter a value in every row.'],
+        ['', 'Margin: enter a class in every row.'],
         ['a b', 'Margin: "a b" cannot contain spaces or ":".'],
-        ['md:4', 'Margin: "md:4" cannot contain spaces or ":".'],
-        ['8', 'Margin: "8" is listed twice.'],
-      ])('does not save the value "%s"', async (value, message) => {
+        ['md:m-4', 'Margin: "md:m-4" cannot contain spaces or ":".'],
+        ['m-8', 'Margin: "m-8" is listed twice.'],
+      ])('does not save the class "%s"', async (value, message) => {
         const { forms, store, type, click, button, text } = await renderLists();
-        await type('Margin value 1', value);
+        await type('Margin class 1', value);
         await click(button('Save settings'));
 
         expect(text('alert')).toEqual([message]);
@@ -434,7 +471,7 @@ describe('SettingsPanel', () => {
         expect(forms.settings().styleValues).toEqual(host.styleValues);
       });
 
-      it('saves when an unchanged catalogue list breaks the value rules', async () => {
+      it('saves when an unchanged catalogue list breaks the class rules', async () => {
         const styles = {
           ...tailwindConfig,
           className: [
@@ -459,20 +496,20 @@ describe('SettingsPanel', () => {
         await click(button('Save settings'));
         expect(text('status')).toEqual(['Settings updated.']);
 
-        await click(labelled('Remove Margin value 1'));
+        await click(labelled('Remove Margin class 1'));
         expect(text('status')).toEqual(['']);
       });
 
-      it('shows imported and reset values', async () => {
+      it('shows imported and reset classes', async () => {
         const { input, chooseFile, click, button } = await renderLists();
         await chooseFile(
-          '{"autoSave":false,"autoSaveDelay":500,"styleValues":{"margin":[{"value":"2"}]}}',
+          '{"autoSave":false,"autoSaveDelay":500,"styleValues":{"margin":[{"value":"m-2"}]}}',
         );
-        expect(input('Margin value 1')!.value).toBe('2');
-        expect(input('Margin value 2')).toBeNull();
+        expect(input('Margin class 1')!.value).toBe('m-2');
+        expect(input('Margin class 2')).toBeNull();
 
         await click(button('Reset to host defaults'));
-        expect(input('Margin value 2')!.value).toBe('8');
+        expect(input('Margin class 2')!.value).toBe('m-8');
       });
 
       it('blocks the lists while saved settings load', async () => {
@@ -481,24 +518,24 @@ describe('SettingsPanel', () => {
           vi.spyOn(store, 'getSettings$').mockReturnValue(saved),
         );
         const input = view.element.querySelector<HTMLInputElement>(
-          'input[aria-label="Margin value 1"]',
+          'input[aria-label="Margin class 1"]',
         )!;
         expect(input.disabled).toBe(true);
         expect(
-          view.element.querySelector<HTMLButtonElement>('button[aria-label="Add Margin value"]')!
+          view.element.querySelector<HTMLButtonElement>('button[aria-label="Add Margin class"]')!
             .disabled,
         ).toBe(true);
 
         saved.next({
           autoSave: false,
           autoSaveDelay: 3000,
-          styleValues: { margin: [{ value: '1' }] },
+          styleValues: { margin: [{ value: 'm-1' }] },
         });
         await view.settle();
         expect(input.disabled).toBe(false);
         expect(
-          view.element.querySelector<HTMLInputElement>('input[aria-label="Margin value 1"]')!.value,
-        ).toBe('1');
+          view.element.querySelector<HTMLInputElement>('input[aria-label="Margin class 1"]')!.value,
+        ).toBe('m-1');
       });
     });
 
