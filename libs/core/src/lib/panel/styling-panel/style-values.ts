@@ -1,6 +1,12 @@
 import type { StyleValue, StyleValueList, StyleValues } from '@ngx-formly/builder';
-import { BreakpointAffix, StyleOptionCategory, StyleOptionConfig, StylesConfig } from './types';
-import { formatVariant } from './utils';
+import {
+  BreakpointAffix,
+  ClassType,
+  StyleOptionCategory,
+  StyleOptionConfig,
+  StylesConfig,
+} from './types';
+import { formatVariant, styleOptions } from './utils';
 
 // A whole class takes a breakpoint only in front, as in Tailwind's `sm:h-48`; not `p-md-3`.
 const takesLists = (styles: StylesConfig) => styles.breakpointAffix === BreakpointAffix.PREFIX;
@@ -87,6 +93,35 @@ export const STYLE_VALUE_LIST_NAMES: Record<StyleValueList, string> = {
   paddingLeft: 'Padding Left',
   paddingRight: 'Padding Right',
 };
+
+export class StyleClassConflictError extends Error {}
+
+/** Check list overrides against the other choices that write to the same class string. */
+export function validateStyleValues(styles: StylesConfig, values: StyleValues): void {
+  const effective = applyStyleValues(styles, values);
+  if (effective === styles) return;
+
+  const overridden = (option: StyleOptionConfig) => option.valueList && values[option.valueList];
+  const name = (option: StyleOptionConfig) =>
+    option.valueList ? STYLE_VALUE_LIST_NAMES[option.valueList] : option.name;
+  for (const type of Object.values(ClassType)) {
+    for (const bp of effective.breakpoints) {
+      const owners = new Map<string, StyleOptionConfig>();
+      for (const option of styleOptions(effective, type, bp)) {
+        for (const variant of option.variants) {
+          const token = formatVariant(variant, option, bp, effective.breakpointAffix);
+          const other = owners.get(token);
+          if (other && other !== option && (overridden(other) || overridden(option))) {
+            throw new StyleClassConflictError(
+              `"${token}" is offered by both ${name(other)} and ${name(option)}.`,
+            );
+          }
+          owners.set(token, option);
+        }
+      }
+    }
+  }
+}
 
 /** Trimmed classes without empty labels, or the first problem found, for users to fix. */
 export function cleanStyleValues(values: StyleValues): StyleValues | string {

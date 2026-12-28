@@ -389,7 +389,7 @@ describe('SettingsPanel', () => {
         const { forms, store, type, labelled, click, button } = await renderLists();
         await type('Margin label 2', ' Large ');
         await click(labelled('Remove Margin class 1'));
-        await click(labelled('Add Margin class'));
+        await click(button('Add Margin class'));
         await type('Margin class 2', 'm-12');
         await click(button('Save settings'));
 
@@ -410,6 +410,48 @@ describe('SettingsPanel', () => {
 
         expect(Object.keys(store.saved!.styleValues!)).toEqual(['gap']);
         expect(store.saved!.styleValues!.gap![0].value).toBe('gap-13');
+      });
+
+      it('keeps a conflicting draft editable without saving it', async () => {
+        const { store, forms, type, click, button, text } = await renderLists({});
+        await type('Gap class 1', 'grid');
+        await click(button('Save settings'));
+        expect(text('alert')).toEqual(['"grid" is offered by both System and Gap.']);
+        expect(store.saved).toBeUndefined();
+        expect(forms.styles()).toBe(tailwindConfig);
+
+        await type('Gap class 1', 'gap-13');
+        await click(button('Save settings'));
+        expect(text('alert')).toEqual([]);
+        expect(store.saved?.styleValues?.gap?.[0].value).toBe('gap-13');
+      });
+
+      it('checks imports against inherited host classes before writing', async () => {
+        const { store, forms, chooseFile, text } = await renderLists({
+          styleValues: { height: [{ value: 'size-4' }] },
+        });
+        await chooseFile(
+          JSON.stringify({
+            autoSave: true,
+            autoSaveDelay: 500,
+            styleValues: { width: [{ value: 'size-4' }] },
+          }),
+        );
+        expect(text('alert')).toEqual(['"size-4" is offered by both Height and Width.']);
+        expect(store.saved).toBeUndefined();
+        expect(forms.settings()).toBe(forms.hostSettings);
+      });
+
+      it('keeps host settings when a stored class conflicts with a default option', async () => {
+        const { forms } = await renderEditable({}, (store) => {
+          store.saved = {
+            autoSave: true,
+            autoSaveDelay: 500,
+            styleValues: { gap: [{ value: 'p-4' }] },
+          };
+        });
+        expect(forms.settingsLoadError()).toBeTruthy();
+        expect(forms.settings()).toBe(forms.hostSettings);
       });
 
       it('names each list with its class count', async () => {
@@ -521,10 +563,7 @@ describe('SettingsPanel', () => {
           'input[aria-label="Margin class 1"]',
         )!;
         expect(input.disabled).toBe(true);
-        expect(
-          view.element.querySelector<HTMLButtonElement>('button[aria-label="Add Margin class"]')!
-            .disabled,
-        ).toBe(true);
+        expect(view.button('Add Margin class').disabled).toBe(true);
 
         saved.next({
           autoSave: false,

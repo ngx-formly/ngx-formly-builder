@@ -12,7 +12,11 @@ import saveAs from 'file-saver';
 import { defer, Observable, switchMap } from 'rxjs';
 import { CORE_EDITOR_CONFIG } from '../../config/types';
 import { CoreFormService } from '../../editor/core-form.service';
-import { cleanStyleValues, defaultStyleValues } from '../styling-panel/style-values';
+import {
+  cleanStyleValues,
+  defaultStyleValues,
+  StyleClassConflictError,
+} from '../styling-panel/style-values';
 import { StyleValuesSettings } from './style-values-settings';
 
 const INVALID_FILE = new Error('Invalid builder settings file.');
@@ -267,7 +271,14 @@ export class AutosaveSettings {
 
     $operation.subscribe({
       next: () => this.state.set('saved'),
-      error: (error) => this.state.set(error === INVALID_FILE ? 'invalid-file' : 'failed'),
+      error: (error) => {
+        if (error instanceof StyleClassConflictError) {
+          this.valuesProblem.set(error.message);
+          this.state.set('invalid-values');
+          return;
+        }
+        this.state.set(error === INVALID_FILE ? 'invalid-file' : 'failed');
+      },
     });
   }
 }

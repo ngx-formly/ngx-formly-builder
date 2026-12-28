@@ -99,7 +99,7 @@ export class StylingOption {
       this.breakpoint(),
       this.breakpointAffix,
       this.stylesConfig.breakpoints,
-      styleOptions(this.formService.styles()),
+      styleOptions(this.formService.styles(), this.classType(), this.breakpoint()),
     );
 
     if (

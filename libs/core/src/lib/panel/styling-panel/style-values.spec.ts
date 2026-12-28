@@ -104,6 +104,36 @@ describe('style values', () => {
 describe('CoreFormService.styles', () => {
   beforeEach(() => localStorage.clear());
 
+  it('rejects a host list that takes a class from a fixed layout option', () => {
+    TestBed.configureTestingModule({
+      providers: [provideFormlyBuilder({ styleValues: { gap: [{ value: 'grid' }] } })],
+    });
+    expect(() => TestBed.inject(CoreFormService)).toThrow(
+      '"grid" is offered by both System and Gap.',
+    );
+  });
+
+  it('allows the same class on Self and Children and respects the host catalogue', () => {
+    const styles = {
+      ...tailwindConfig,
+      fieldGroupClassName: tailwindConfig.fieldGroupClassName.slice(1),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideFormlyBuilder({
+          styles,
+          styleValues: {
+            height: [{ value: 'compact' }],
+            gap: [{ value: 'compact' }, { value: 'grid' }],
+          },
+        }),
+      ],
+    });
+    const lists = defaultStyleValues(TestBed.inject(CoreFormService).styles());
+    expect(lists.height).toEqual([{ value: 'compact' }]);
+    expect(lists.gap).toEqual([{ value: 'compact' }, { value: 'grid' }]);
+  });
+
   it('follows the host lists and later settings updates', () => {
     TestBed.configureTestingModule({
       providers: [provideFormlyBuilder({ styleValues: { height: [{ value: 'h-8' }] } })],

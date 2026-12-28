@@ -64,11 +64,10 @@ import { STYLE_VALUE_LIST_NAMES } from '../styling-panel/style-values';
             text
             type="button"
             class="self-start"
-            [attr.aria-label]="'Add ' + list.name + ' class'"
             [disabled]="disabled()"
             (click)="add(list.key)"
           >
-            Add class
+            Add {{ list.name }} class
           </button>
         </div>
       </details>

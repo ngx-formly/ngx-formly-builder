@@ -106,6 +106,33 @@ describe('styling class tokens', () => {
       variants: ['mx-4'],
     };
 
+    it('protects only classes offered on the same property and breakpoint during cleanup', () => {
+      const config: StylesConfig = {
+        breakpointAffix: BreakpointAffix.PREFIX,
+        breakpoints,
+        className: [
+          {
+            name: 'Self',
+            options: [
+              {
+                ...margin,
+                hasBreakpoints: true,
+                dependsOn: { type: ClassType.FIELD_GROUP_CLASS_NAME, value: 'grid' },
+              },
+              { name: 'Default only', variants: ['m-2'] },
+            ],
+          },
+        ],
+        fieldGroupClassName: [
+          { name: 'Children', options: [{ name: 'Spacing', variants: ['m-6'] }] },
+        ],
+      };
+      const previous = { className: 'm-2 sm:m-2 m-6', fieldGroupClassName: 'grid m-6' };
+      expect(
+        removeInvalidDependencies(previous, { ...previous, fieldGroupClassName: 'm-6' }, config),
+      ).toEqual({ className: 'm-2', fieldGroupClassName: 'm-6' });
+    });
+
     it('also removes classes built from values no longer in the list', () => {
       expect(
         removeOptionClasses(

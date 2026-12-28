@@ -1,5 +1,6 @@
 import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { StyleValueList, StyleValues } from '@ngx-formly/builder';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoreFieldService } from '../../config/core-field.service';
 import { CoreFormService } from '../../editor/core-form.service';
@@ -69,12 +70,22 @@ describe('StylingOption', () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  describe('with a value list', () => {
-    const margin = applyStyleValues(tailwindConfig, {
-      margin: [{ value: 'm-7', label: 'Custom' }],
-    }).className.find((category) => category.name === 'Margin')!.options;
+  function configureOption(classType: ClassType, list: StyleValueList, values: StyleValues) {
+    const styles = applyStyleValues(config, values);
+    (TestBed.inject(CoreFormService).styles as WritableSignal<StylesConfig>).set(styles);
+    const option = styles[classType]
+      .flatMap((category) => category.options)
+      .find((option) => option.valueList === list)!;
+    fixture.componentRef.setInput('classType', classType);
+    fixture.componentRef.setInput('option', option);
+  }
 
-    beforeEach(() => fixture.componentRef.setInput('option', margin[0]));
+  describe('with a value list', () => {
+    beforeEach(() =>
+      configureOption(ClassType.CLASS_NAME, 'margin', {
+        margin: [{ value: 'm-7', label: 'Custom' }],
+      }),
+    );
 
     it('adds, shows and clears a list value', () => {
       expect(component.variantOptions()).toEqual([{ value: 'm-7', label: 'Custom' }]);
@@ -116,16 +127,47 @@ describe('StylingOption', () => {
   });
 
   it("keeps a picked class of another list that starts with this option's prefix", () => {
-    config = applyStyleValues(config, { height: [{ value: 'my-tall' }] });
-    (TestBed.inject(CoreFormService).styles as WritableSignal<StylesConfig>).set(config);
-    const marginY = config.className
-      .find((category) => category.name === 'Margin')!
-      .options.find((option) => option.value === 'my')!;
-    fixture.componentRef.setInput('option', marginY);
+    configureOption(ClassType.CLASS_NAME, 'marginY', { height: [{ value: 'my-tall' }] });
     activeField.set({ className: 'my-tall', fieldGroupClassName: '' });
 
     component.selectVariant('4');
     expect(activeField().className).toBe('my-tall my-4');
+  });
+
+  it('replaces a stale Self class even when Children offers it', () => {
+    configureOption(ClassType.CLASS_NAME, 'marginY', {
+      marginY: [{ value: 'my-8' }],
+      padding: [{ value: 'my-4' }],
+    });
+    activeField.set({ className: 'my-4 sm:my-4', fieldGroupClassName: 'my-4' });
+
+    component.selectVariant('my-8');
+    expect(activeField()).toEqual({ className: 'sm:my-4 my-8', fieldGroupClassName: 'my-4' });
+  });
+
+  it('protects the Gap class only at the default breakpoint', () => {
+    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'padding', {
+      gap: [{ value: 'p-4' }],
+      padding: [{ value: 'p-8' }],
+    });
+    activeField.set({ fieldGroupClassName: 'p-4 sm:p-4' });
+    fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[1]);
+    component.selectVariant('p-8');
+    expect(activeField().fieldGroupClassName).toBe('p-4 sm:p-8');
+
+    fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[0]);
+    component.selectVariant('p-8');
+    expect(activeField().fieldGroupClassName).toBe('p-4 sm:p-8 p-8');
+  });
+
+  it('keeps the grid layout and responsive dependencies when changing Gap', () => {
+    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'gap', {
+      gap: [{ value: 'gap-4' }, { value: 'custom-gap' }],
+    });
+    activeField.set({ fieldGroupClassName: 'grid grid-cols-2 md:grid-rows-3 gap-4' });
+
+    component.selectVariant('custom-gap');
+    expect(activeField().fieldGroupClassName).toBe('grid grid-cols-2 md:grid-rows-3 custom-gap');
   });
 
   it('clears only the selected option, preserving custom and responsive classes', () => {

@@ -37,6 +37,7 @@ import {
   copyBuilderSettings,
   isBuilderSettings,
   isStyleValues,
+  StyleValues,
 } from '../model/builder-settings';
 import {
   BaseEditorForm,
@@ -235,13 +236,11 @@ export class BuilderEngineService {
       throw new Error('Invalid styleValues in the builder configuration.');
     }
 
-    this.hostSettings = freezeSettings(
-      copyBuilderSettings({
-        autoSave: config.autoSave ?? false,
-        autoSaveDelay: config.autoSaveDelay ?? 3000,
-        styleValues: config.styleValues,
-      }),
-    );
+    this.hostSettings = this.settingsSnapshot({
+      autoSave: config.autoSave ?? false,
+      autoSaveDelay: config.autoSaveDelay ?? 3000,
+      styleValues: config.styleValues,
+    });
     this.settingsSrc = signal(this.hostSettings);
     this.settings = this.settingsSrc.asReadonly();
 
@@ -359,7 +358,9 @@ export class BuilderEngineService {
             throw new Error('Invalid builder settings.');
           }
 
-          this.applySettings(saved ? this.withHostLists(saved) : this.hostSettings);
+          this.applySettings(
+            saved ? this.settingsSnapshot(saved, this.hostSettings.styleValues) : this.hostSettings,
+          );
           this.settingsLoadErrorSrc.set(null);
         }),
       ),
@@ -376,7 +377,7 @@ export class BuilderEngineService {
     let failure: unknown = new Error('Invalid builder settings.');
     try {
       if (isBuilderSettings(settings)) {
-        snapshot = this.withHostLists(settings);
+        snapshot = this.settingsSnapshot(settings, this.hostSettings.styleValues);
       }
     } catch (error) {
       failure = error; // Reported through the Observable, like every other failure.
@@ -558,11 +559,19 @@ export class BuilderEngineService {
     }
   }
 
-  /** Known fields only, frozen, with the host lists the settings do not set. */
-  private withHostLists(settings: BuilderSettings): Readonly<BuilderSettings> {
+  private settingsSnapshot(
+    settings: BuilderSettings,
+    defaults?: StyleValues,
+  ): Readonly<BuilderSettings> {
     const copy = copyBuilderSettings(settings);
-    const host = this.hostSettings.styleValues;
-    return freezeSettings(host ? { ...copy, styleValues: { ...host, ...copy.styleValues } } : copy);
+    if (defaults) {
+      copy.styleValues = { ...defaults, ...copy.styleValues };
+    }
+    const snapshot = freezeSettings(copy);
+    if (snapshot.styleValues) {
+      this.editorConfig.validateStyleValues?.(snapshot.styleValues);
+    }
+    return snapshot;
   }
 
   private applySettings(settings: Readonly<BuilderSettings>): void {

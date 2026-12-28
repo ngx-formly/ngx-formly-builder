@@ -93,8 +93,14 @@ const isClassOf = (
   );
 };
 
-export const styleOptions = (config: StylesConfig): StyleOptionConfig[] =>
-  [...config.className, ...config.fieldGroupClassName].flatMap((category) => category.options);
+export const styleOptions = (
+  config: StylesConfig,
+  classType: ClassType,
+  breakpoint: Breakpoint,
+): StyleOptionConfig[] =>
+  config[classType]
+    .flatMap((category) => category.options)
+    .filter((option) => !breakpoint.value || option.hasBreakpoints);
 
 export const removeInvalidDependencies = (
   previous: Record<ClassType, string>,
@@ -106,8 +112,9 @@ export const removeInvalidDependencies = (
   do {
     changed = false;
     for (const classType of [ClassType.CLASS_NAME, ClassType.FIELD_GROUP_CLASS_NAME]) {
-      for (const category of config[classType]) {
-        for (const option of category.options) {
+      for (const breakpoint of config.breakpoints) {
+        const options = styleOptions(config, classType, breakpoint);
+        for (const option of options) {
           const dependency = option.dependsOn;
           if (
             !dependency ||
@@ -116,22 +123,17 @@ export const removeInvalidDependencies = (
           ) {
             continue;
           }
-          for (const breakpoint of config.breakpoints) {
-            if (breakpoint.value && !option.hasBreakpoints) {
-              continue;
-            }
-            const cleaned = removeOptionClasses(
-              result[classType],
-              option,
-              breakpoint,
-              config.breakpointAffix,
-              config.breakpoints,
-              styleOptions(config),
-            );
-            if (cleaned !== result[classType]) {
-              result[classType] = cleaned;
-              changed = true;
-            }
+          const cleaned = removeOptionClasses(
+            result[classType],
+            option,
+            breakpoint,
+            config.breakpointAffix,
+            config.breakpoints,
+            options,
+          );
+          if (cleaned !== result[classType]) {
+            result[classType] = cleaned;
+            changed = true;
           }
         }
       }

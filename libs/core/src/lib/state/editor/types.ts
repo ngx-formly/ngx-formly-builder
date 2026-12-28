@@ -39,6 +39,8 @@ export interface BuilderEngineConfig {
   editableSettings?: boolean;
   /** Classes offered per style option. Missing lists keep the styles config classes. */
   styleValues?: StyleValues;
+  /** Throw to reject effective lists before they are applied or persisted. */
+  validateStyleValues?: (values: StyleValues) => void;
   formStore?: Type<FormStoreService>;
 }
 

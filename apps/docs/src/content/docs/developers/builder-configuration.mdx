@@ -69,7 +69,10 @@ list per option:
 | Padding  | `padding`, `paddingX`, `paddingY`, `paddingTop`, `paddingBottom`, `paddingLeft`, `paddingRight` |
 
 Each list holds entries with a `value`, a whole class such as `h-48` or `my-height-lg`, and an
-optional `label`. A class has no spaces or `:` and appears once per list. The builder adds the
+optional `label`. A class has no spaces or `:` and appears once per list. The builder rejects a
+class if another option on the same tab offers it at the same breakpoint. For example, Gap
+cannot offer `grid` because the Children tab already offers it under System. Self and Children
+can reuse a class because they write to separate properties. The builder adds the
 breakpoint in front, so `h-48` picked at SM becomes `sm:h-48`. A list you omit keeps the Tailwind
 classes in `styles`.
 

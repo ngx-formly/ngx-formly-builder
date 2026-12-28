@@ -85,6 +85,20 @@ test('saves, exports, resets and imports the autosave settings', async ({ page }
   await expect(delay).toHaveValue('500');
 });
 
+test('names the Gap add button visibly and reports conflicting layout classes', async ({
+  page,
+}) => {
+  await page.goto('/workspaces/settings');
+  const panel = page.locator('core-settings-panel');
+  await panel.getByText('Gap · 34 classes', { exact: true }).click();
+  const add = panel.getByRole('button', { name: 'Add Gap class', exact: true });
+  await expect(add).toHaveText('Add Gap class');
+  await add.click();
+  await panel.getByRole('textbox', { name: 'Gap class 35', exact: true }).fill('grid');
+  await panel.getByRole('button', { name: 'Save settings', exact: true }).click();
+  await expect(panel.getByRole('alert')).toHaveText('"grid" is offered by both System and Gap.');
+});
+
 test('edits the margin classes offered by the styling panel', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto('/workspaces/settings');
