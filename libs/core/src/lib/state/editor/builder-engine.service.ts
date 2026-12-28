@@ -568,9 +568,8 @@ export class BuilderEngineService {
       copy.styleValues = { ...defaults, ...copy.styleValues };
     }
     const snapshot = freezeSettings(copy);
-    if (snapshot.styleValues) {
-      this.editorConfig.validateStyleValues?.(snapshot.styleValues);
-    }
+    // Without overrides the host catalogue still determines the available classes.
+    this.editorConfig.validateStyleValues?.(snapshot.styleValues ?? {});
     return snapshot;
   }
 

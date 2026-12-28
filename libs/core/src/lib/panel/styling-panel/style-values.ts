@@ -104,10 +104,9 @@ export class StyleClassConflictError extends Error {}
 
 const reservedRowMessage = `"${LAYOUT_ROW_CLASS}" is reserved for layout rows.`;
 
-/** Check list overrides against the other choices that write to the same class string. */
+/** Reserve the row marker in every catalogue and check list overrides for conflicts. */
 export function validateStyleValues(styles: StylesConfig, values: StyleValues): void {
   const effective = applyStyleValues(styles, values);
-  if (effective === styles) return;
 
   const overridden = (option: StyleOptionConfig) => option.valueList && values[option.valueList];
   const name = (option: StyleOptionConfig, breakpoint?: Breakpoint) => {
@@ -117,10 +116,11 @@ export function validateStyleValues(styles: StylesConfig, values: StyleValues): 
   for (const type of Object.values(ClassType)) {
     const owners = new Map<string, { option: StyleOptionConfig; breakpoint: Breakpoint }>();
     for (const { token, option, breakpoint } of styleClasses(effective, type)) {
-      // A custom breakpoint prefix can turn an otherwise valid class into the row marker.
-      if (token === LAYOUT_ROW_CLASS && overridden(option)) {
+      // Match isLayoutRow even if a host prefix contains whitespace.
+      if (token.split(/\s+/).includes(LAYOUT_ROW_CLASS)) {
         throw new StyleClassConflictError(reservedRowMessage);
       }
+      if (effective === styles) continue;
       const other = owners.get(token);
       if (other && (overridden(other.option) || overridden(option))) {
         const acrossBreakpoints = other.breakpoint !== breakpoint;
