@@ -412,6 +412,26 @@ describe('SettingsPanel', () => {
         expect(store.saved!.styleValues!.gap![0].value).toBe('gap-13');
       });
 
+      it('saves Gap again after adding an unlabeled class named constructor', async () => {
+        const { store, input, type, click, button } = await renderLists({
+          styleValues: { gap: [] },
+        });
+        await click(button('Add Gap class'));
+        await type('Gap class 1', 'constructor');
+        await click(button('Save settings'));
+        expect(input('Gap label 1')!.value).toBe('');
+
+        await click(button('Add Gap class'));
+        await type('Gap class 2', '__proto__');
+        await type('Gap label 2', 'Wide');
+        await click(button('Save settings'));
+        expect(store.saved?.styleValues?.gap).toEqual([
+          { value: 'constructor' },
+          { value: '__proto__', label: 'Wide' },
+        ]);
+        expect(input('Gap label 2')!.value).toBe('Wide');
+      });
+
       it('keeps a conflicting draft editable without saving it', async () => {
         const { store, forms, type, click, button, text } = await renderLists({});
         await type('Gap class 1', 'grid');

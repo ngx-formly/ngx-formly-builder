@@ -1,6 +1,10 @@
 import { LAYOUT_ROW_CLASS } from '@ngx-formly/builder';
 import { Breakpoint, BreakpointAffix, ClassType, StyleOptionConfig, StylesConfig } from './types';
 
+/** A class such as "constructor" only has a label if the catalogue defines one. */
+export const variantLabel = ({ variantLabels }: StyleOptionConfig, variant: string) =>
+  variantLabels && Object.hasOwn(variantLabels, variant) ? variantLabels[variant] : undefined;
+
 export const formatVariant = (
   variant: string,
   option: StyleOptionConfig,
@@ -10,7 +14,8 @@ export const formatVariant = (
   const optionValue = `${option.value ? `${option.value}-` : ''}`;
   switch (bpAffix) {
     case BreakpointAffix.PREFIX:
-      return `${bp.value}${optionValue}${variant}`;
+      // Leading HTML whitespace is outside the class read back by findVariant.
+      return `${bp.value.replace(/^[\t\n\f\r ]+/, '')}${optionValue}${variant}`;
     case BreakpointAffix.INFIX:
       return `${optionValue}${bp.value ? `${bp.value}-` : ''}${variant}`;
     case BreakpointAffix.SUFFIX:
@@ -46,8 +51,10 @@ export function* styleClasses(config: StylesConfig, classType: ClassType) {
   for (const breakpoint of config.breakpoints) {
     for (const option of styleOptions(config, classType, breakpoint)) {
       for (const variant of option.variants) {
-        const token = formatVariant(variant, option, breakpoint, config.breakpointAffix);
-        yield { token, option, breakpoint };
+        const formatted = formatVariant(variant, option, breakpoint, config.breakpointAffix);
+        for (const token of classTokens(formatted)) {
+          yield { token, option, breakpoint };
+        }
       }
     }
   }

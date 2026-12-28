@@ -70,6 +70,19 @@ describe('StylingOption', () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
+  it('only uses labels supplied by the catalogue for prototype names', () => {
+    fixture.componentRef.setInput('option', {
+      ...width,
+      variants: ['constructor', 'toString', '__proto__'],
+      variantLabels: { toString: 'Custom' },
+    });
+    expect(component.variantOptions()).toEqual([
+      { value: 'constructor', label: 'constructor' },
+      { value: 'toString', label: 'Custom' },
+      { value: '__proto__', label: '__proto__' },
+    ]);
+  });
+
   function configureOption(classType: ClassType, list: StyleValueList, values: StyleValues) {
     const styles = applyStyleValues(config, values);
     (TestBed.inject(CoreFormService).styles as WritableSignal<StylesConfig>).set(styles);
@@ -158,6 +171,22 @@ describe('StylingOption', () => {
     fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[0]);
     component.selectVariant('p-8');
     expect(activeField().fieldGroupClassName).toBe('p-4 sm:p-8 p-8');
+  });
+
+  it('replaces SM padding with a padded prefix without removing a default Gap class', () => {
+    const [base, sm] = config.breakpoints;
+    config.breakpoints = [base, { ...sm, value: ' sm-' }];
+    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'padding', {
+      gap: [{ value: 'sm-p-4' }],
+      padding: [{ value: 'p-8' }, { value: 'p-12' }],
+    });
+    activeField.set({ fieldGroupClassName: 'grid sm-p-4 sm-p-8' });
+    fixture.componentRef.setInput('breakpoint', config.breakpoints[1]);
+
+    expect(component.selectedVariant()).toBe('p-8');
+    component.selectVariant('p-12');
+    expect(activeField().fieldGroupClassName).toBe('grid sm-p-4 sm-p-12');
+    expect(component.selectedVariant()).toBe('p-12');
   });
 
   it.each([

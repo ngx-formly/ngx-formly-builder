@@ -12,7 +12,7 @@ import {
   StyleOptionConfig,
   StylesConfig,
 } from './types';
-import { formatVariant, styleClasses } from './utils';
+import { formatVariant, styleClasses, variantLabel } from './utils';
 
 // A whole class takes a breakpoint only in front, as in Tailwind's `sm:h-48`; not `p-md-3`.
 const takesLists = (styles: StylesConfig) => styles.breakpointAffix === BreakpointAffix.PREFIX;
@@ -49,11 +49,11 @@ export function defaultStyleValues(styles: StylesConfig): StyleValues {
   const noBreakpoint = { name: '', description: '', value: '' };
   for (const category of [...styles.className, ...styles.fieldGroupClassName]) {
     for (const option of category.options) {
-      const { valueList, variants, variantLabels } = option;
+      const { valueList, variants } = option;
       if (valueList && !values[valueList]) {
         values[valueList] = variants.map((variant) => {
           const value = formatVariant(variant, option, noBreakpoint, styles.breakpointAffix);
-          const label = variantLabels?.[variant];
+          const label = variantLabel(option, variant);
           return label === undefined ? { value } : { value, label };
         });
       }

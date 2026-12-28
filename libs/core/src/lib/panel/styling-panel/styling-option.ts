@@ -14,6 +14,7 @@ import {
   formatVariant,
   removeInvalidDependencies,
   removeOptionClasses,
+  variantLabel,
 } from './utils';
 
 @Component({
@@ -81,7 +82,7 @@ export class StylingOption {
   readonly variantOptions = computed(() =>
     this.option().variants.map((value) => ({
       value,
-      label: this.option().variantLabels?.[value] ?? value,
+      label: variantLabel(this.option(), value) ?? value,
     })),
   );
 
