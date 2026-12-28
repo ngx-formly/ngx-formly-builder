@@ -6,17 +6,22 @@ import { CoreLibraryService } from '../config/core-library.service';
 import { CoreEditorConfig, FieldCategoryOption, LibraryConfig } from '../config/types';
 import { FieldInfo } from '../model/types';
 import { tailwindConfig } from '../panel/styling-panel/config/tailwind';
-import { applyStyleValues } from '../panel/styling-panel/style-values';
+import { applyStyleValues, validateStyleValues } from '../panel/styling-panel/style-values';
 import { CORE_STYLES_CONFIG } from '../panel/styling-panel/types';
 import { CoreAddFieldOption } from './types';
 import { PanelService } from './panel.service';
+
+// Services provided without provideCore use the same default catalogue.
+const injectStylesConfig = () => inject(CORE_STYLES_CONFIG, { optional: true }) ?? tailwindConfig;
 
 export function coreEngineConfig(
   config: CoreEditorConfig,
   libraries: LibraryConfig[],
 ): BuilderEngineConfig {
+  const styles = injectStylesConfig();
   return {
     ...config,
+    validateStyleValues: (values) => validateStyleValues(styles, values),
     libraries: libraries.map((lib: LibraryConfig) => ({
       id: lib.id,
       fieldTypes: lib.fieldCategoryOptions.flatMap((f: FieldCategoryOption) => f.children),
@@ -43,8 +48,7 @@ export class CoreFormService extends BuilderEngineService {
 
   readonly activeSchema = computed(() => this.libraryService.activeLibrary()?.schema);
 
-  // Same default as provideCore, for setups that provide this service on its own.
-  private readonly stylesConfig = inject(CORE_STYLES_CONFIG, { optional: true }) ?? tailwindConfig;
+  private readonly stylesConfig = injectStylesConfig();
   /** The styles config with the style value lists of the current settings. */
   readonly styles = computed(() =>
     applyStyleValues(this.stylesConfig, this.settings().styleValues ?? {}),

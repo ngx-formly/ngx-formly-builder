@@ -55,7 +55,7 @@ const fieldMargin: StyleOptionCategory = {
       variants: spacingVariants,
     },
     {
-      name: 'Horizintal',
+      name: 'Horizontal',
       value: 'mx',
       hasBreakpoints: true,
       variants: spacingVariants,
@@ -152,7 +152,7 @@ const fieldGroupPadding: StyleOptionCategory = {
       variants: spacingVariants,
     },
     {
-      name: 'Horizintal',
+      name: 'Horizontal',
       value: 'px',
       hasBreakpoints: true,
       variants: spacingVariants,

@@ -1,5 +1,6 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { StyleValueList, StyleValues } from '@ngx-formly/builder';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoreFieldService } from '../../config/core-field.service';
 import { CoreFormService } from '../../editor/core-form.service';
@@ -69,18 +70,41 @@ describe('StylingOption', () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  describe('with a value list', () => {
-    const margin = applyStyleValues(tailwindConfig, {
-      margin: [{ value: '7', label: 'Custom' }],
-    }).className.find((category) => category.name === 'Margin')!.options;
+  it('only uses labels supplied by the catalogue for prototype names', () => {
+    fixture.componentRef.setInput('option', {
+      ...width,
+      variants: ['constructor', 'toString', '__proto__'],
+      variantLabels: { toString: 'Custom' },
+    });
+    expect(component.variantOptions()).toEqual([
+      { value: 'constructor', label: 'constructor' },
+      { value: 'toString', label: 'Custom' },
+      { value: '__proto__', label: '__proto__' },
+    ]);
+  });
 
-    beforeEach(() => fixture.componentRef.setInput('option', margin[0]));
+  function configureOption(classType: ClassType, list: StyleValueList, values: StyleValues) {
+    const styles = applyStyleValues(config, values);
+    (TestBed.inject(CoreFormService).styles as WritableSignal<StylesConfig>).set(styles);
+    const option = styles[classType]
+      .flatMap((category) => category.options)
+      .find((option) => option.valueList === list)!;
+    fixture.componentRef.setInput('classType', classType);
+    fixture.componentRef.setInput('option', option);
+  }
+
+  describe('with a value list', () => {
+    beforeEach(() =>
+      configureOption(ClassType.CLASS_NAME, 'margin', {
+        margin: [{ value: 'm-7', label: 'Custom' }],
+      }),
+    );
 
     it('adds, shows and clears a list value', () => {
-      expect(component.variantOptions()).toEqual([{ value: '7', label: 'Custom' }]);
-      component.selectVariant('7');
+      expect(component.variantOptions()).toEqual([{ value: 'm-7', label: 'Custom' }]);
+      component.selectVariant('m-7');
       expect(activeField().className).toBe('m-7');
-      expect(component.selectedVariant()).toBe('7');
+      expect(component.selectedVariant()).toBe('m-7');
 
       component['clear']();
       expect(activeField()).not.toHaveProperty('className');
@@ -90,9 +114,87 @@ describe('StylingOption', () => {
       activeField.set({ className: 'm-4 mx-4 sm:m-4 custom', fieldGroupClassName: '' });
       expect(component.selectedVariant()).toBeUndefined();
 
-      component.selectVariant('7');
+      component.selectVariant('m-7');
       expect(activeField().className).toBe('mx-4 sm:m-4 custom m-7');
     });
+
+    it('offers custom classes and adds the breakpoint before them', () => {
+      fixture.componentRef.setInput('option', {
+        name: 'Height',
+        valueList: 'height',
+        classPrefix: 'h',
+        hasBreakpoints: true,
+        variants: ['h-13', 'my-height-lg'],
+      });
+      activeField.set({ className: 'h-4 my-height-lg', fieldGroupClassName: '' });
+      expect(component.selectedVariant()).toBe('my-height-lg');
+
+      fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[1]);
+      component.selectVariant('h-13');
+      expect(activeField().className).toBe('h-4 my-height-lg sm:h-13');
+
+      fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[0]);
+      component.selectVariant('h-13');
+      expect(activeField().className).toBe('sm:h-13 h-13');
+    });
+  });
+
+  it("keeps a picked class of another list that starts with this option's prefix", () => {
+    configureOption(ClassType.CLASS_NAME, 'marginY', { height: [{ value: 'my-tall' }] });
+    activeField.set({ className: 'my-tall', fieldGroupClassName: '' });
+
+    component.selectVariant('4');
+    expect(activeField().className).toBe('my-tall my-4');
+  });
+
+  it('replaces a stale Self class even when Children offers it', () => {
+    configureOption(ClassType.CLASS_NAME, 'marginY', {
+      marginY: [{ value: 'my-8' }],
+      padding: [{ value: 'my-4' }],
+    });
+    activeField.set({ className: 'my-4 sm:my-4', fieldGroupClassName: 'my-4' });
+
+    component.selectVariant('my-8');
+    expect(activeField()).toEqual({ className: 'sm:my-4 my-8', fieldGroupClassName: 'my-4' });
+  });
+
+  it('protects the Gap class only at the default breakpoint', () => {
+    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'padding', {
+      gap: [{ value: 'p-4' }],
+      padding: [{ value: 'p-8' }],
+    });
+    activeField.set({ fieldGroupClassName: 'p-4 sm:p-4' });
+    fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[1]);
+    component.selectVariant('p-8');
+    expect(activeField().fieldGroupClassName).toBe('p-4 sm:p-8');
+
+    fixture.componentRef.setInput('breakpoint', tailwindConfig.breakpoints[0]);
+    component.selectVariant('p-8');
+    expect(activeField().fieldGroupClassName).toBe('p-4 sm:p-8 p-8');
+  });
+
+  it.each([
+    { owner: 'Gap', values: { gap: [{ value: 'sm-p-4' }], padding: [{ value: 'p-8' }] } },
+    { owner: 'Padding', values: { padding: [{ value: 'sm-p-4' }, { value: 'p-8' }] } },
+  ])('keeps a default $owner class that looks like stale SM padding', ({ values }) => {
+    const [base, sm] = config.breakpoints;
+    config.breakpoints = [base, { ...sm, value: 'sm-' }];
+    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'padding', values);
+    activeField.set({ fieldGroupClassName: 'grid sm-p-4 sm-p-2' });
+    fixture.componentRef.setInput('breakpoint', config.breakpoints[1]);
+
+    component.selectVariant('p-8');
+    expect(activeField().fieldGroupClassName).toBe('grid sm-p-4 sm-p-8');
+  });
+
+  it('keeps the grid layout and responsive dependencies when changing Gap', () => {
+    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'gap', {
+      gap: [{ value: 'gap-4' }, { value: 'custom-gap' }],
+    });
+    activeField.set({ fieldGroupClassName: 'grid grid-cols-2 md:grid-rows-3 gap-4' });
+
+    component.selectVariant('custom-gap');
+    expect(activeField().fieldGroupClassName).toBe('grid grid-cols-2 md:grid-rows-3 custom-gap');
   });
 
   it('clears only the selected option, preserving custom and responsive classes', () => {

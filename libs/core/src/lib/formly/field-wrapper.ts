@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { FieldWrapper } from '@ngx-formly/core';
+import { LAYOUT_ROW_CLASS } from '@ngx-formly/builder';
 import {
   DndDraggableDirective,
   DndDragImageRefDirective,
@@ -202,7 +203,7 @@ export class CoreFieldWrapper extends FieldWrapper<EditorField> implements OnIni
     const position = this.hoverPosition();
     if (position !== 'top' && position !== 'bottom') return null;
     const element = this.elementRef.nativeElement;
-    const row = element.closest('.formly-builder-row');
+    const row = element.closest(`.${LAYOUT_ROW_CLASS}`);
     if (!row) return null;
     const bounds = element.getBoundingClientRect();
     const rowBounds = row.getBoundingClientRect();

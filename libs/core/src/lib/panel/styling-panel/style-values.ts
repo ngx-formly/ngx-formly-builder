@@ -1,9 +1,25 @@
-import type { StyleValue, StyleValueList, StyleValues } from '@ngx-formly/builder';
-import { StyleOptionCategory, StyleOptionConfig, StylesConfig } from './types';
+import {
+  LAYOUT_ROW_CLASS,
+  type StyleValue,
+  type StyleValueList,
+  type StyleValues,
+} from '@ngx-formly/builder';
+import {
+  Breakpoint,
+  BreakpointAffix,
+  ClassType,
+  StyleOptionCategory,
+  StyleOptionConfig,
+  StylesConfig,
+} from './types';
+import { formatVariant, styleClasses, variantLabel } from './utils';
+
+// A whole class takes a breakpoint only in front, as in Tailwind's `sm:h-48`; not `p-md-3`.
+const takesLists = (styles: StylesConfig) => styles.breakpointAffix === BreakpointAffix.PREFIX;
 
 /** The styles config with the variants of tagged options replaced by the given lists. */
 export function applyStyleValues(styles: StylesConfig, values: StyleValues): StylesConfig {
-  if (!Object.keys(values).length) {
+  if (!Object.keys(values).length || !takesLists(styles)) {
     return styles;
   }
 
@@ -23,14 +39,21 @@ export function applyStyleValues(styles: StylesConfig, values: StyleValues): Sty
   };
 }
 
-/** The values each list offers before users change it, read from its first tagged option. */
+/** The classes each list offers before users change it, read from its first tagged option. */
 export function defaultStyleValues(styles: StylesConfig): StyleValues {
   const values: StyleValues = {};
+  if (!takesLists(styles)) {
+    return values;
+  }
+
+  const noBreakpoint = { name: '', description: '', value: '' };
   for (const category of [...styles.className, ...styles.fieldGroupClassName]) {
-    for (const { valueList, variants, variantLabels } of category.options) {
+    for (const option of category.options) {
+      const { valueList, variants } = option;
       if (valueList && !values[valueList]) {
-        values[valueList] = variants.map((value) => {
-          const label = variantLabels?.[value];
+        values[valueList] = variants.map((variant) => {
+          const value = formatVariant(variant, option, noBreakpoint, styles.breakpointAffix);
+          const label = variantLabel(option, variant);
           return label === undefined ? { value } : { value, label };
         });
       }
@@ -40,9 +63,13 @@ export function defaultStyleValues(styles: StylesConfig): StyleValues {
   return values;
 }
 
-function withValues(option: StyleOptionConfig, list: StyleValue[]): StyleOptionConfig {
+function withValues(
+  { value, ...option }: StyleOptionConfig,
+  list: StyleValue[],
+): StyleOptionConfig {
   return {
     ...option,
+    classPrefix: value,
     variants: list.map((entry) => entry.value),
     variantLabels: Object.fromEntries(
       // An empty label would show a blank choice: the value is shown instead.
@@ -55,10 +82,57 @@ export const STYLE_VALUE_LIST_NAMES: Record<StyleValueList, string> = {
   height: 'Height',
   width: 'Width',
   margin: 'Margin',
+  marginX: 'Margin Horizontal',
+  marginY: 'Margin Vertical',
+  marginTop: 'Margin Top',
+  marginBottom: 'Margin Bottom',
+  marginLeft: 'Margin Left',
+  marginRight: 'Margin Right',
+  gap: 'Gap',
+  gapX: 'Gap Horizontal',
+  gapY: 'Gap Vertical',
   padding: 'Padding',
+  paddingX: 'Padding Horizontal',
+  paddingY: 'Padding Vertical',
+  paddingTop: 'Padding Top',
+  paddingBottom: 'Padding Bottom',
+  paddingLeft: 'Padding Left',
+  paddingRight: 'Padding Right',
 };
 
-/** Trimmed values without empty labels, or the first problem found, for users to fix. */
+export class StyleClassConflictError extends Error {}
+
+const reservedRowMessage = `"${LAYOUT_ROW_CLASS}" is reserved for layout rows.`;
+
+/** Reserve the row marker in every catalogue and check list overrides for conflicts. */
+export function validateStyleValues(styles: StylesConfig, values: StyleValues): void {
+  const effective = applyStyleValues(styles, values);
+
+  const overridden = (option: StyleOptionConfig) => option.valueList && values[option.valueList];
+  const name = (option: StyleOptionConfig, breakpoint?: Breakpoint) => {
+    const label = option.valueList ? STYLE_VALUE_LIST_NAMES[option.valueList] : option.name;
+    return breakpoint ? `${label} (${breakpoint.name})` : label;
+  };
+  for (const type of Object.values(ClassType)) {
+    const owners = new Map<string, { option: StyleOptionConfig; breakpoint: Breakpoint }>();
+    for (const { token, option, breakpoint } of styleClasses(effective, type)) {
+      if (token.split(/\s+/).includes(LAYOUT_ROW_CLASS)) {
+        throw new StyleClassConflictError(reservedRowMessage);
+      }
+      if (effective === styles) continue;
+      const other = owners.get(token);
+      if (other && (overridden(other.option) || overridden(option))) {
+        const acrossBreakpoints = other.breakpoint !== breakpoint;
+        const first = name(other.option, acrossBreakpoints ? other.breakpoint : undefined);
+        const second = name(option, acrossBreakpoints ? breakpoint : undefined);
+        throw new StyleClassConflictError(`"${token}" is offered by both ${first} and ${second}.`);
+      }
+      owners.set(token, { option, breakpoint });
+    }
+  }
+}
+
+/** Trimmed classes without empty labels, or the first problem found, for users to fix. */
 export function cleanStyleValues(values: StyleValues): StyleValues | string {
   const clean: StyleValues = {};
   for (const [list, entries] of Object.entries(values) as [StyleValueList, StyleValue[]][]) {
@@ -69,11 +143,15 @@ export function cleanStyleValues(values: StyleValues): StyleValues | string {
       const value = entry.value.trim();
       const label = entry.label?.trim();
       if (!value) {
-        return `${name}: enter a value in every row.`;
+        return `${name}: enter a class in every row.`;
       }
 
       if (!/^[^\s:]+$/.test(value)) {
         return `${name}: "${value}" cannot contain spaces or ":".`;
+      }
+
+      if (value === LAYOUT_ROW_CLASS) {
+        return reservedRowMessage;
       }
 
       if (seen.has(value)) {

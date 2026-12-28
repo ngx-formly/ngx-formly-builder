@@ -1,3 +1,4 @@
+export { LAYOUT_ROW_CLASS } from './model/types';
 export type {
   BaseEditorForm,
   BaseWorkspaceNode,

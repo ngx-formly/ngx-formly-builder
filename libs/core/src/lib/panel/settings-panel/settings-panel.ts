@@ -5,6 +5,7 @@ import { CoreFormService } from '../../editor/core-form.service';
 import { CORE_FORM_STORE } from '../../persistence/types';
 import { PanelHeader } from '../../shared/panel-header';
 import { CORE_STYLES_CONFIG } from '../styling-panel/types';
+import { variantLabel } from '../styling-panel/utils';
 import { AutosaveSettings } from './autosave-settings';
 
 @Component({
@@ -16,7 +17,7 @@ import { AutosaveSettings } from './autosave-settings';
       header="Builder settings"
       [subHeader]="
         editor.editableSettings
-          ? 'Autosave and style values can be changed here; other settings come from the host application'
+          ? 'Autosave and style classes can be changed here; other settings come from the host application'
           : 'Configured by the application that hosts this builder'
       "
     />
@@ -110,17 +111,15 @@ import { AutosaveSettings } from './autosave-settings';
                     <p class="mb-1 text-muted-color">{{ option.description }}</p>
                   }
                   <p class="text-muted-color">
-                    Class prefix: {{ option.value ?? '(none)' }} ·
+                    Class prefix: {{ option.classPrefix ?? option.value ?? '(none)' }} ·
                     {{ option.hasBreakpoints ? 'Responsive' : 'All devices' }}
                   </p>
                   <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                     @for (variant of option.variants; track variant) {
                       <li>
-                        {{ option.variantLabels?.[variant] ?? variant }}
-                        @if (
-                          option.variantLabels?.[variant] &&
-                          option.variantLabels[variant] !== variant
-                        ) {
+                        @let label = variantLabel(option, variant);
+                        {{ label ?? variant }}
+                        @if (label && label !== variant) {
                           <span class="text-muted-color">[{{ variant }}]</span>
                         }
                       </li>
@@ -173,6 +172,7 @@ import { AutosaveSettings } from './autosave-settings';
   `,
 })
 export class SettingsPanel {
+  protected readonly variantLabel = variantLabel;
   protected readonly editor = inject(CORE_EDITOR_CONFIG);
   private readonly forms = inject(CoreFormService);
   protected readonly settings = this.forms.settings;

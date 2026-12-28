@@ -1,18 +1,17 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
-import { EditorField, EditorForm } from '../model/types';
+import { EditorField, EditorForm, LAYOUT_ROW_CLASS } from '../model/types';
 
 export type FieldDropPosition = 'left' | 'right' | 'top' | 'bottom' | 'center';
 
 // Standard utilities keep exported rows usable without a custom Formly type.
-const ROW_CLASSES =
-  'formly-builder-row flex flex-col gap-4 md:flex-row [&>formly-field]:min-w-0 [&>formly-field]:flex-1';
+const ROW_CLASSES = `${LAYOUT_ROW_CLASS} flex flex-col gap-4 md:flex-row [&>formly-field]:min-w-0 [&>formly-field]:flex-1`;
 
 export function isLayoutRow(field: FormlyFieldConfig | undefined): boolean {
   return !!(
     field &&
     field.key == null &&
     field.type === 'formly-group' &&
-    field.fieldGroupClassName?.split(/\s+/).includes('formly-builder-row')
+    field.fieldGroupClassName?.split(/\s+/).includes(LAYOUT_ROW_CLASS)
   );
 }
 

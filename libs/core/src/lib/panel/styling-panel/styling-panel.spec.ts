@@ -108,10 +108,11 @@ describe('StylingPanel', () => {
   });
 
   it('offers the values of the current style lists', () => {
-    styles.set(applyStyleValues(tailwindConfig, { margin: [{ value: '7', label: 'Custom' }] }));
+    styles.set(applyStyleValues(tailwindConfig, { margin: [{ value: 'm-7', label: 'Custom' }] }));
     const margin = panel.classNameMap()[''].find((category) => category.name === 'Margin')!;
-    expect(margin.options.map((option) => option.variants)).toEqual(Array(7).fill(['7']));
-    expect(margin.options[0].variantLabels).toEqual({ '7': 'Custom' });
+    expect(margin.options[0].variants).toEqual(['m-7']);
+    expect(margin.options[0].variantLabels).toEqual({ 'm-7': 'Custom' });
+    expect(margin.options[1].variants).toContain('4');
   });
 
   it('forwards property changes through the existing immutable state gateway', () => {

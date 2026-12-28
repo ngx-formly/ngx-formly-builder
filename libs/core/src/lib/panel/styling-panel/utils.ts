@@ -1,4 +1,9 @@
+import { LAYOUT_ROW_CLASS } from '@ngx-formly/builder';
 import { Breakpoint, BreakpointAffix, ClassType, StyleOptionConfig, StylesConfig } from './types';
+
+/** A class such as "constructor" only has a label if the catalogue defines one. */
+export const variantLabel = ({ variantLabels }: StyleOptionConfig, variant: string) =>
+  variantLabels && Object.hasOwn(variantLabels, variant) ? variantLabels[variant] : undefined;
 
 export const formatVariant = (
   variant: string,
@@ -40,30 +45,54 @@ export const classTokens = (source: string): string[] =>
 export const hasClass = (source: string, value: string): boolean =>
   classTokens(source).includes(value);
 
-/**
- * Removes the option's classes at this breakpoint. For an option linked to a value list, this
- * includes values no longer in the list, so picking a new value replaces them; `breakpoints`
- * keeps the classes of the other breakpoints.
- */
+/** All breakpoints on a tab write their formatted classes to the same property. */
+export function* styleClasses(config: StylesConfig, classType: ClassType) {
+  for (const breakpoint of config.breakpoints) {
+    for (const option of styleOptions(config, classType, breakpoint)) {
+      for (const variant of option.variants) {
+        const token = formatVariant(variant, option, breakpoint, config.breakpointAffix);
+        yield { token, option, breakpoint };
+      }
+    }
+  }
+}
+
+/** Remove this selection and any unclaimed classes left behind by an earlier list. */
 export const removeOptionClasses = (
   source: string,
   option: StyleOptionConfig,
   bp: Breakpoint,
-  bpAffix: BreakpointAffix,
-  breakpoints: Breakpoint[] = [],
+  config: StylesConfig,
+  classType: ClassType,
 ): string => {
   const classes = new Set(
-    option.variants.map((variant) => formatVariant(variant, option, bp, bpAffix)),
+    option.variants.map((variant) => formatVariant(variant, option, bp, config.breakpointAffix)),
   );
+  const prefix = option.valueList && (option.classPrefix ?? option.value);
+  const prefixed = { ...option, value: prefix };
   const builtFor = (token: string, breakpoint: Breakpoint) =>
-    isClassOf(token, option, breakpoint, bpAffix);
-  const isStale = (token: string) =>
-    !!option.valueList &&
-    !!option.value &&
+    isClassOf(token, prefixed, breakpoint, config.breakpointAffix);
+  const mightBeStale = (token: string) =>
+    !!prefix &&
+    !classes.has(token) &&
     builtFor(token, bp) &&
-    !breakpoints.some((other) => other.value !== bp.value && builtFor(token, other));
+    !config.breakpoints.some((other) => other.value !== bp.value && builtFor(token, other));
+
   const tokens = classTokens(source);
-  const remaining = tokens.filter((token) => !classes.has(token) && !isStale(token));
+  const stale = new Set(tokens.filter(mightBeStale));
+  if (stale.size) {
+    // Default Gap can offer sm-p-4 even when SM Padding no longer offers p-4.
+    for (const other of styleClasses(config, classType)) {
+      if (other.option.valueList === option.valueList && other.breakpoint.value === bp.value)
+        continue;
+      stale.delete(other.token);
+      if (!stale.size) break;
+    }
+  }
+  // A custom prefix such as "formly-builder" can also match the structural row marker.
+  const remaining = tokens.filter(
+    (token) => token === LAYOUT_ROW_CLASS || (!classes.has(token) && !stale.has(token)),
+  );
   return remaining.length === tokens.length ? source : remaining.join(' ');
 };
 
@@ -86,6 +115,15 @@ const isClassOf = (
   );
 };
 
+const styleOptions = (
+  config: StylesConfig,
+  classType: ClassType,
+  breakpoint: Breakpoint,
+): StyleOptionConfig[] =>
+  config[classType]
+    .flatMap((category) => category.options)
+    .filter((option) => !breakpoint.value || option.hasBreakpoints);
+
 export const removeInvalidDependencies = (
   previous: Record<ClassType, string>,
   candidate: Record<ClassType, string>,
@@ -96,8 +134,9 @@ export const removeInvalidDependencies = (
   do {
     changed = false;
     for (const classType of [ClassType.CLASS_NAME, ClassType.FIELD_GROUP_CLASS_NAME]) {
-      for (const category of config[classType]) {
-        for (const option of category.options) {
+      for (const breakpoint of config.breakpoints) {
+        const options = styleOptions(config, classType, breakpoint);
+        for (const option of options) {
           const dependency = option.dependsOn;
           if (
             !dependency ||
@@ -106,21 +145,16 @@ export const removeInvalidDependencies = (
           ) {
             continue;
           }
-          for (const breakpoint of config.breakpoints) {
-            if (breakpoint.value && !option.hasBreakpoints) {
-              continue;
-            }
-            const cleaned = removeOptionClasses(
-              result[classType],
-              option,
-              breakpoint,
-              config.breakpointAffix,
-              config.breakpoints,
-            );
-            if (cleaned !== result[classType]) {
-              result[classType] = cleaned;
-              changed = true;
-            }
+          const cleaned = removeOptionClasses(
+            result[classType],
+            option,
+            breakpoint,
+            config,
+            classType,
+          );
+          if (cleaned !== result[classType]) {
+            result[classType] = cleaned;
+            changed = true;
           }
         }
       }

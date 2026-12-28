@@ -40,6 +40,9 @@ export interface FieldInfoBadge {
   description: string;
 }
 
+/** Identifies generated layout rows in exported forms. Reserved for the layout engine. */
+export const LAYOUT_ROW_CLASS = 'formly-builder-row';
+
 export type EditorField<
   Props = FormlyFieldProps & {
     [additionalProperties: string]: unknown;

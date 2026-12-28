@@ -1,11 +1,36 @@
+import { LAYOUT_ROW_CLASS } from './types';
+
 /** Longer timers overflow a 32-bit integer and fire immediately. */
 const MAX_TIMER_DELAY = 2 ** 31 - 1;
 
-const STYLE_VALUE_LISTS = ['height', 'width', 'margin', 'padding'] as const;
+const STYLE_VALUE_LISTS = [
+  'height',
+  'width',
+  'margin',
+  'marginX',
+  'marginY',
+  'marginTop',
+  'marginBottom',
+  'marginLeft',
+  'marginRight',
+  'gap',
+  'gapX',
+  'gapY',
+  'padding',
+  'paddingX',
+  'paddingY',
+  'paddingTop',
+  'paddingBottom',
+  'paddingLeft',
+  'paddingRight',
+] as const;
 
-/** One CSS class suffix offered by a style option, such as `4` in `m-4`. */
+/** One CSS class offered by a style option. */
 export interface StyleValue {
-  /** Non-empty, without whitespace or `:`, unique within its list. */
+  /**
+   * A whole class, such as `h-48`. Non-empty, without whitespace or `:` (the builder adds the
+   * breakpoint), unique within its list. The layout engine reserves `formly-builder-row`.
+   */
   value: string;
   /** Shown instead of the value when set. */
   label?: string;
@@ -13,7 +38,7 @@ export interface StyleValue {
 
 export type StyleValueList = (typeof STYLE_VALUE_LISTS)[number];
 
-/** Values offered per category. A missing list keeps the values of the styles config. */
+/** Classes offered per style option. A missing list keeps the classes of the styles config. */
 export type StyleValues = Partial<Record<StyleValueList, StyleValue[]>>;
 
 /** Builder settings users can change at runtime. Host configuration supplies the defaults. */
@@ -65,7 +90,12 @@ function isStyleValueList(entries: unknown): entries is StyleValue[] {
     }
 
     const { value, label } = entry as Record<string, unknown>;
-    if (typeof value !== 'string' || !/^[^\s:]+$/.test(value) || values.has(value)) {
+    if (
+      typeof value !== 'string' ||
+      !/^[^\s:]+$/.test(value) ||
+      value === LAYOUT_ROW_CLASS ||
+      values.has(value)
+    ) {
       return false;
     }
 
