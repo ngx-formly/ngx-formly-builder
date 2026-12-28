@@ -14,7 +14,6 @@ import {
   formatVariant,
   removeInvalidDependencies,
   removeOptionClasses,
-  styleOptions,
 } from './utils';
 
 @Component({
@@ -97,9 +96,8 @@ export class StylingOption {
       this.classValue(),
       this.option(),
       this.breakpoint(),
-      this.breakpointAffix,
-      this.stylesConfig.breakpoints,
-      styleOptions(this.formService.styles(), this.classType(), this.breakpoint()),
+      this.formService.styles(),
+      this.classType(),
     );
 
     if (

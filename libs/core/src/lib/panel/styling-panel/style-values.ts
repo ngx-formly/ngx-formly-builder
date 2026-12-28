@@ -1,12 +1,13 @@
 import type { StyleValue, StyleValueList, StyleValues } from '@ngx-formly/builder';
 import {
+  Breakpoint,
   BreakpointAffix,
   ClassType,
   StyleOptionCategory,
   StyleOptionConfig,
   StylesConfig,
 } from './types';
-import { formatVariant, styleOptions } from './utils';
+import { formatVariant, styleClasses } from './utils';
 
 // A whole class takes a breakpoint only in front, as in Tailwind's `sm:h-48`; not `p-md-3`.
 const takesLists = (styles: StylesConfig) => styles.breakpointAffix === BreakpointAffix.PREFIX;
@@ -102,23 +103,21 @@ export function validateStyleValues(styles: StylesConfig, values: StyleValues): 
   if (effective === styles) return;
 
   const overridden = (option: StyleOptionConfig) => option.valueList && values[option.valueList];
-  const name = (option: StyleOptionConfig) =>
-    option.valueList ? STYLE_VALUE_LIST_NAMES[option.valueList] : option.name;
+  const name = (option: StyleOptionConfig, breakpoint?: Breakpoint) => {
+    const label = option.valueList ? STYLE_VALUE_LIST_NAMES[option.valueList] : option.name;
+    return breakpoint ? `${label} (${breakpoint.name})` : label;
+  };
   for (const type of Object.values(ClassType)) {
-    for (const bp of effective.breakpoints) {
-      const owners = new Map<string, StyleOptionConfig>();
-      for (const option of styleOptions(effective, type, bp)) {
-        for (const variant of option.variants) {
-          const token = formatVariant(variant, option, bp, effective.breakpointAffix);
-          const other = owners.get(token);
-          if (other && other !== option && (overridden(other) || overridden(option))) {
-            throw new StyleClassConflictError(
-              `"${token}" is offered by both ${name(other)} and ${name(option)}.`,
-            );
-          }
-          owners.set(token, option);
-        }
+    const owners = new Map<string, { option: StyleOptionConfig; breakpoint: Breakpoint }>();
+    for (const { token, option, breakpoint } of styleClasses(effective, type)) {
+      const other = owners.get(token);
+      if (other && (overridden(other.option) || overridden(option))) {
+        const acrossBreakpoints = other.breakpoint !== breakpoint;
+        const first = name(other.option, acrossBreakpoints ? other.breakpoint : undefined);
+        const second = name(option, acrossBreakpoints ? breakpoint : undefined);
+        throw new StyleClassConflictError(`"${token}" is offered by both ${first} and ${second}.`);
       }
+      owners.set(token, { option, breakpoint });
     }
   }
 }

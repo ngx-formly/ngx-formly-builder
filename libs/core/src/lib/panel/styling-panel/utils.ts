@@ -40,37 +40,51 @@ export const classTokens = (source: string): string[] =>
 export const hasClass = (source: string, value: string): boolean =>
   classTokens(source).includes(value);
 
-/**
- * Removes the option's classes at this breakpoint. For an option linked to a value list, this
- * includes classes its prefix builds that are no longer in the list, so picking a new value
- * replaces them; `breakpoints` keeps the classes of the other breakpoints, `options` the classes
- * other options offer.
- */
+/** All breakpoints on a tab write their formatted classes to the same property. */
+export function* styleClasses(config: StylesConfig, classType: ClassType) {
+  for (const breakpoint of config.breakpoints) {
+    for (const option of styleOptions(config, classType, breakpoint)) {
+      for (const variant of option.variants) {
+        const token = formatVariant(variant, option, breakpoint, config.breakpointAffix);
+        yield { token, option, breakpoint };
+      }
+    }
+  }
+}
+
+/** Remove this selection and any unclaimed classes left behind by an earlier list. */
 export const removeOptionClasses = (
   source: string,
   option: StyleOptionConfig,
   bp: Breakpoint,
-  bpAffix: BreakpointAffix,
-  breakpoints: Breakpoint[] = [],
-  options: StyleOptionConfig[] = [],
+  config: StylesConfig,
+  classType: ClassType,
 ): string => {
-  const built = (o: StyleOptionConfig) =>
-    o.variants.map((variant) => formatVariant(variant, o, bp, bpAffix));
-  const classes = new Set(built(option));
-  const offered = new Set(
-    options.filter((other) => other.valueList !== option.valueList).flatMap(built),
+  const classes = new Set(
+    option.variants.map((variant) => formatVariant(variant, option, bp, config.breakpointAffix)),
   );
   const prefix = option.valueList && (option.classPrefix ?? option.value);
   const prefixed = { ...option, value: prefix };
   const builtFor = (token: string, breakpoint: Breakpoint) =>
-    isClassOf(token, prefixed, breakpoint, bpAffix);
-  const isStale = (token: string) =>
+    isClassOf(token, prefixed, breakpoint, config.breakpointAffix);
+  const mightBeStale = (token: string) =>
     !!prefix &&
-    !offered.has(token) &&
+    !classes.has(token) &&
     builtFor(token, bp) &&
-    !breakpoints.some((other) => other.value !== bp.value && builtFor(token, other));
+    !config.breakpoints.some((other) => other.value !== bp.value && builtFor(token, other));
+
   const tokens = classTokens(source);
-  const remaining = tokens.filter((token) => !classes.has(token) && !isStale(token));
+  const stale = new Set(tokens.filter(mightBeStale));
+  if (stale.size) {
+    // Default Gap can offer sm-p-4 even when SM Padding no longer offers p-4.
+    for (const other of styleClasses(config, classType)) {
+      if (other.option.valueList === option.valueList && other.breakpoint.value === bp.value)
+        continue;
+      stale.delete(other.token);
+      if (!stale.size) break;
+    }
+  }
+  const remaining = tokens.filter((token) => !classes.has(token) && !stale.has(token));
   return remaining.length === tokens.length ? source : remaining.join(' ');
 };
 
@@ -93,7 +107,7 @@ const isClassOf = (
   );
 };
 
-export const styleOptions = (
+const styleOptions = (
   config: StylesConfig,
   classType: ClassType,
   breakpoint: Breakpoint,
@@ -127,9 +141,8 @@ export const removeInvalidDependencies = (
             result[classType],
             option,
             breakpoint,
-            config.breakpointAffix,
-            config.breakpoints,
-            options,
+            config,
+            classType,
           );
           if (cleaned !== result[classType]) {
             result[classType] = cleaned;

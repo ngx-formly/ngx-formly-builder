@@ -160,6 +160,20 @@ describe('StylingOption', () => {
     expect(activeField().fieldGroupClassName).toBe('p-4 sm:p-8 p-8');
   });
 
+  it.each([
+    { owner: 'Gap', values: { gap: [{ value: 'sm-p-4' }], padding: [{ value: 'p-8' }] } },
+    { owner: 'Padding', values: { padding: [{ value: 'sm-p-4' }, { value: 'p-8' }] } },
+  ])('keeps a default $owner class that looks like stale SM padding', ({ values }) => {
+    const [base, sm] = config.breakpoints;
+    config.breakpoints = [base, { ...sm, value: 'sm-' }];
+    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'padding', values);
+    activeField.set({ fieldGroupClassName: 'grid sm-p-4 sm-p-2' });
+    fixture.componentRef.setInput('breakpoint', config.breakpoints[1]);
+
+    component.selectVariant('p-8');
+    expect(activeField().fieldGroupClassName).toBe('grid sm-p-4 sm-p-8');
+  });
+
   it('keeps the grid layout and responsive dependencies when changing Gap', () => {
     configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'gap', {
       gap: [{ value: 'gap-4' }, { value: 'custom-gap' }],

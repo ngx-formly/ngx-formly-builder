@@ -113,6 +113,20 @@ describe('CoreFormService.styles', () => {
     );
   });
 
+  it.each([
+    { styleValues: { gap: [{ value: 'sm-p-4' }] }, owner: 'Gap' },
+    { styleValues: { padding: [{ value: 'p-4' }, { value: 'sm-p-4' }] }, owner: 'Padding' },
+  ])('rejects a default $owner class that also selects SM Padding', ({ styleValues, owner }) => {
+    const [base, sm] = tailwindConfig.breakpoints;
+    const styles = { ...tailwindConfig, breakpoints: [base, { ...sm, value: 'sm-' }] };
+    TestBed.configureTestingModule({
+      providers: [provideFormlyBuilder({ styles, styleValues })],
+    });
+    expect(() => TestBed.inject(CoreFormService)).toThrow(
+      `"sm-p-4" is offered by both ${owner} (Default) and Padding (SM).`,
+    );
+  });
+
   it('allows the same class on Self and Children and respects the host catalogue', () => {
     const styles = {
       ...tailwindConfig,
