@@ -426,6 +426,23 @@ describe('SettingsPanel', () => {
         expect(store.saved?.styleValues?.gap?.[0].value).toBe('gap-13');
       });
 
+      it('keeps the row marker out of saved and imported Gap choices', async () => {
+        const { forms, store, type, click, button, text, chooseFile } = await renderLists({});
+        await type('Gap class 1', ' formly-builder-row ');
+        await click(button('Save settings'));
+        expect(text('alert')).toEqual(['"formly-builder-row" is reserved for layout rows.']);
+        expect(store.saved).toBeUndefined();
+
+        await chooseFile(
+          JSON.stringify({
+            ...forms.settings(),
+            styleValues: { gap: [{ value: 'formly-builder-row' }] },
+          }),
+        );
+        expect(store.saved).toBeUndefined();
+        expect(forms.styles()).toBe(tailwindConfig);
+      });
+
       it('checks imports against inherited host classes before writing', async () => {
         const { store, forms, chooseFile, text } = await renderLists({
           styleValues: { height: [{ value: 'size-4' }] },

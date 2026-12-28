@@ -1,3 +1,5 @@
+import { LAYOUT_ROW_CLASS } from './types';
+
 /** Longer timers overflow a 32-bit integer and fire immediately. */
 const MAX_TIMER_DELAY = 2 ** 31 - 1;
 
@@ -27,7 +29,7 @@ const STYLE_VALUE_LISTS = [
 export interface StyleValue {
   /**
    * A whole class, such as `h-48`. Non-empty, without whitespace or `:` (the builder adds the
-   * breakpoint), unique within its list.
+   * breakpoint), unique within its list. The layout engine reserves `formly-builder-row`.
    */
   value: string;
   /** Shown instead of the value when set. */
@@ -88,7 +90,12 @@ function isStyleValueList(entries: unknown): entries is StyleValue[] {
     }
 
     const { value, label } = entry as Record<string, unknown>;
-    if (typeof value !== 'string' || !/^[^\s:]+$/.test(value) || values.has(value)) {
+    if (
+      typeof value !== 'string' ||
+      !/^[^\s:]+$/.test(value) ||
+      value === LAYOUT_ROW_CLASS ||
+      values.has(value)
+    ) {
       return false;
     }
 

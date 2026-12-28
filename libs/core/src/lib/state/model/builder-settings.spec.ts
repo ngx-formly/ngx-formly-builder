@@ -31,6 +31,7 @@ describe('isStyleValues', () => {
     { margin: [{ value: '4', label: 'Small' }, { value: 'auto' }], padding: [{ value: 'px' }] },
     { margin: [{ value: '1.5' }, { value: '[3px]' }] },
     { gap: [{ value: 'gap-4', label: 'Small' }] },
+    { gap: [{ value: 'formly-builder-row-wide' }] },
     { marginTop: [{ value: 'mt-4' }], gapX: [] },
     { height: [{ value: 'my-height-lg' }] },
     // Extra entry keys are ignored.
@@ -57,6 +58,7 @@ describe('isStyleValues', () => {
     { margin: [{ value: '4' }, { value: '4', label: 'Again' }] },
     { margin: [{ value: '4', label: 1 }] },
     { gap: [{ value: 'a b' }] },
+    { gap: [{ value: 'formly-builder-row' }] },
     { height: [{ value: 'sm:h-4' }] },
     { paddingRight: [{ value: '' }] },
   ])('rejects %o', (value) => expect(isStyleValues(value)).toBe(false));

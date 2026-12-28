@@ -1,4 +1,9 @@
-import type { StyleValue, StyleValueList, StyleValues } from '@ngx-formly/builder';
+import {
+  LAYOUT_ROW_CLASS,
+  type StyleValue,
+  type StyleValueList,
+  type StyleValues,
+} from '@ngx-formly/builder';
 import {
   Breakpoint,
   BreakpointAffix,
@@ -97,6 +102,8 @@ export const STYLE_VALUE_LIST_NAMES: Record<StyleValueList, string> = {
 
 export class StyleClassConflictError extends Error {}
 
+const reservedRowMessage = `"${LAYOUT_ROW_CLASS}" is reserved for layout rows.`;
+
 /** Check list overrides against the other choices that write to the same class string. */
 export function validateStyleValues(styles: StylesConfig, values: StyleValues): void {
   const effective = applyStyleValues(styles, values);
@@ -110,6 +117,10 @@ export function validateStyleValues(styles: StylesConfig, values: StyleValues): 
   for (const type of Object.values(ClassType)) {
     const owners = new Map<string, { option: StyleOptionConfig; breakpoint: Breakpoint }>();
     for (const { token, option, breakpoint } of styleClasses(effective, type)) {
+      // A custom breakpoint prefix can turn an otherwise valid class into the row marker.
+      if (token === LAYOUT_ROW_CLASS && overridden(option)) {
+        throw new StyleClassConflictError(reservedRowMessage);
+      }
       const other = owners.get(token);
       if (other && (overridden(other.option) || overridden(option))) {
         const acrossBreakpoints = other.breakpoint !== breakpoint;
@@ -138,6 +149,10 @@ export function cleanStyleValues(values: StyleValues): StyleValues | string {
 
       if (!/^[^\s:]+$/.test(value)) {
         return `${name}: "${value}" cannot contain spaces or ":".`;
+      }
+
+      if (value === LAYOUT_ROW_CLASS) {
+        return reservedRowMessage;
       }
 
       if (seen.has(value)) {

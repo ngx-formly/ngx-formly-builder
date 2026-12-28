@@ -1,3 +1,4 @@
+import { LAYOUT_ROW_CLASS } from '@ngx-formly/builder';
 import { Breakpoint, BreakpointAffix, ClassType, StyleOptionConfig, StylesConfig } from './types';
 
 export const formatVariant = (
@@ -84,7 +85,10 @@ export const removeOptionClasses = (
       if (!stale.size) break;
     }
   }
-  const remaining = tokens.filter((token) => !classes.has(token) && !stale.has(token));
+  // A custom prefix such as "formly-builder" can also match the structural row marker.
+  const remaining = tokens.filter(
+    (token) => token === LAYOUT_ROW_CLASS || (!classes.has(token) && !stale.has(token)),
+  );
   return remaining.length === tokens.length ? source : remaining.join(' ');
 };
 

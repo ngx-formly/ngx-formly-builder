@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { isLayoutRow } from '@ngx-formly/builder';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { VANILLA_LIBRARY_ID } from '../../config/vanilla/vanilla.library';
 import { CoreFormService } from '../../editor/core-form.service';
 import { provideFormlyBuilder } from '../../provider';
 import { tailwindConfig } from './config/tailwind';
 import { applyStyleValues, defaultStyleValues } from './style-values';
-import { BreakpointAffix, StylesConfig } from './types';
+import { StylingOption } from './styling-option';
+import { BreakpointAffix, ClassType, StylesConfig } from './types';
 
 const options = (styles: StylesConfig) =>
   [...styles.className, ...styles.fieldGroupClassName].flatMap((category) => category.options);
@@ -111,6 +114,68 @@ describe('CoreFormService.styles', () => {
     expect(() => TestBed.inject(CoreFormService)).toThrow(
       '"grid" is offered by both System and Gap.',
     );
+  });
+
+  it('rejects the row marker even when a breakpoint supplies part of the class', () => {
+    const [base, sm] = tailwindConfig.breakpoints;
+    const styles = { ...tailwindConfig, breakpoints: [base, { ...sm, value: 'formly-' }] };
+    TestBed.configureTestingModule({
+      providers: [
+        provideFormlyBuilder({ styles, styleValues: { padding: [{ value: 'builder-row' }] } }),
+      ],
+    });
+    expect(() => TestBed.inject(CoreFormService)).toThrow(
+      '"formly-builder-row" is reserved for layout rows.',
+    );
+  });
+
+  it('keeps groups and generated rows distinct when changing Gap and removing fields', () => {
+    const styles: StylesConfig = {
+      ...tailwindConfig,
+      fieldGroupClassName: [
+        {
+          name: 'Gap',
+          options: [
+            { name: 'Gap', value: 'formly-builder', valueList: 'gap', variants: ['small'] },
+          ],
+        },
+      ],
+    };
+    const styleValues = { gap: [{ value: 'formly-builder-wide' }] };
+    TestBed.configureTestingModule({ providers: [provideFormlyBuilder({ styles, styleValues })] });
+    const forms = TestBed.inject(CoreFormService);
+    forms
+      .addForm$(
+        'Layout',
+        [
+          { type: 'formly-group', fieldGroup: [] },
+          { type: 'input', key: 'first' },
+          { type: 'input', key: 'last' },
+        ],
+        {},
+        VANILLA_LIBRARY_ID,
+      )
+      .subscribe();
+    const [group, first, last] = forms.activeRootFieldIds();
+    const fixture = TestBed.createComponent(StylingOption);
+    fixture.componentRef.setInput('classType', ClassType.FIELD_GROUP_CLASS_NAME);
+    fixture.componentRef.setInput('option', forms.styles().fieldGroupClassName[0].options[0]);
+    fixture.componentRef.setInput('breakpoint', styles.breakpoints[0]);
+    fixture.componentInstance.fieldChange.subscribe((change) => forms.modifyActiveField(change));
+
+    forms.setActiveField(group);
+    fixture.componentInstance.selectVariant('formly-builder-wide');
+    forms.dropField(first, 'right', { fieldId: last });
+    expect(forms.getField(group)?.fieldGroupClassName).toBe('formly-builder-wide');
+    const row = forms.activeRootFieldIds()[1];
+    forms.setActiveField(row);
+    fixture.componentInstance.selectVariant('formly-builder-wide');
+    expect(isLayoutRow(forms.getField(row))).toBe(true);
+    expect(forms.getField(row)?.fieldGroupClassName).toContain('formly-builder-wide');
+
+    forms.removeField(first);
+    forms.removeField(last);
+    expect(forms.activeRootFieldIds()).toEqual([group]);
   });
 
   it.each([
