@@ -116,7 +116,7 @@ export function validateStyleValues(styles: StylesConfig, values: StyleValues): 
   for (const type of Object.values(ClassType)) {
     const owners = new Map<string, { option: StyleOptionConfig; breakpoint: Breakpoint }>();
     for (const { token, option, breakpoint } of styleClasses(effective, type)) {
-      if (token === LAYOUT_ROW_CLASS) {
+      if (token.split(/\s+/).includes(LAYOUT_ROW_CLASS)) {
         throw new StyleClassConflictError(reservedRowMessage);
       }
       if (effective === styles) continue;
