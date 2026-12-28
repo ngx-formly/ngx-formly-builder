@@ -14,8 +14,7 @@ export const formatVariant = (
   const optionValue = `${option.value ? `${option.value}-` : ''}`;
   switch (bpAffix) {
     case BreakpointAffix.PREFIX:
-      // Leading HTML whitespace is outside the class read back by findVariant.
-      return `${bp.value.replace(/^[\t\n\f\r ]+/, '')}${optionValue}${variant}`;
+      return `${bp.value}${optionValue}${variant}`;
     case BreakpointAffix.INFIX:
       return `${optionValue}${bp.value ? `${bp.value}-` : ''}${variant}`;
     case BreakpointAffix.SUFFIX:
@@ -51,10 +50,8 @@ export function* styleClasses(config: StylesConfig, classType: ClassType) {
   for (const breakpoint of config.breakpoints) {
     for (const option of styleOptions(config, classType, breakpoint)) {
       for (const variant of option.variants) {
-        const formatted = formatVariant(variant, option, breakpoint, config.breakpointAffix);
-        for (const token of classTokens(formatted)) {
-          yield { token, option, breakpoint };
-        }
+        const token = formatVariant(variant, option, breakpoint, config.breakpointAffix);
+        yield { token, option, breakpoint };
       }
     }
   }

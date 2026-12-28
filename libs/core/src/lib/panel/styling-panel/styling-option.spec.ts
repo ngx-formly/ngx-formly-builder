@@ -173,22 +173,6 @@ describe('StylingOption', () => {
     expect(activeField().fieldGroupClassName).toBe('p-4 sm:p-8 p-8');
   });
 
-  it('replaces SM padding with a padded prefix without removing a default Gap class', () => {
-    const [base, sm] = config.breakpoints;
-    config.breakpoints = [base, { ...sm, value: ' sm-' }];
-    configureOption(ClassType.FIELD_GROUP_CLASS_NAME, 'padding', {
-      gap: [{ value: 'sm-p-4' }],
-      padding: [{ value: 'p-8' }, { value: 'p-12' }],
-    });
-    activeField.set({ fieldGroupClassName: 'grid sm-p-4 sm-p-8' });
-    fixture.componentRef.setInput('breakpoint', config.breakpoints[1]);
-
-    expect(component.selectedVariant()).toBe('p-8');
-    component.selectVariant('p-12');
-    expect(activeField().fieldGroupClassName).toBe('grid sm-p-4 sm-p-12');
-    expect(component.selectedVariant()).toBe('p-12');
-  });
-
   it.each([
     { owner: 'Gap', values: { gap: [{ value: 'sm-p-4' }], padding: [{ value: 'p-8' }] } },
     { owner: 'Padding', values: { padding: [{ value: 'sm-p-4' }, { value: 'p-8' }] } },
